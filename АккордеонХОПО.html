@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Аккордеон: Технические требования ХОПО</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --panel: #f0f7ff;
+    --text: #0f2a4a;
+    --muted: #5b7a99;
+    --accent: #1e88e5;
+    --border: #cfe3f7;
+    --hover: #e3f0fc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 20px;
+    max-width: 640px;
+    margin: 0 auto;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  
+  .accordion-wrap {
+    background: var(--bg);
+  }
+
+  .accordion-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: #fff;
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  
+  .accordion-item:hover {
+    box-shadow: 0 2px 8px rgba(30,136,229,0.08);
+  }
+
+  .accordion-header {
+    background: var(--panel);
+    padding: 14px 16px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .accordion-header:hover {
+    background: var(--hover);
+    color: var(--accent);
+  }
+
+  .accordion-header.active {
+    background: var(--hover);
+    color: var(--accent);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .accordion-icon {
+    font-size: 12px;
+    transition: transform 0.3s ease;
+    color: var(--accent);
+  }
+
+  .accordion-header.active .accordion-icon {
+    transform: rotate(180deg);
+  }
+
+  .accordion-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out, padding 0.3s ease-out;
+    padding: 0 16px;
+    background: #fff;
+  }
+
+  .accordion-content.open {
+    max-height: 300px; /* запас высоты */
+    padding: 14px 16px;
+  }
+
+  .accordion-content p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="accordion-wrap">
+
+  <!-- 1 -->
+  <div class="accordion-item">
+    <div class="accordion-header">
+      <span>Проектная документация</span>
+      <span class="accordion-icon">▼</span>
+    </div>
+    <div class="accordion-content">
+      <p>Восстановите проектную документацию на объект, если она утрачена.</p>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="accordion-item">
+    <div class="accordion-header">
+      <span>Технологический регламент</span>
+      <span class="accordion-icon">▼</span>
+    </div>
+    <div class="accordion-content">
+      <p>Переработайте раздел «Возможные инциденты в работе и способы их ликвидации»: перечислите типичные отклонения по давлению, температуре, скорости подачи реагентов, отключению приборов, перегревам и отказам оборудования, пропишите алгоритм действий персонала для каждого.</p>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="accordion-item">
+    <div class="accordion-header">
+      <span>Изменения в схеме</span>
+      <span class="accordion-icon">▼</span>
+    </div>
+    <div class="accordion-content">
+      <p>Внесите правки в проектную документацию и документацию на техперевооружение, консервацию или ликвидацию при любых изменениях технологической схемы, аппаратурного оформления, систем контроля, связи, оповещения или противоаварийной защиты — без снижения работоспособности и безопасности системы.</p>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="accordion-item">
+    <div class="accordion-header">
+      <span>Назначенный срок службы</span>
+      <span class="accordion-icon">▼</span>
+    </div>
+    <div class="accordion-content">
+      <p>Установите назначенный срок службы для технологического оборудования, машин и трубопроводной арматуры с учетом конкретных условий эксплуатации — изготовитель указывает данные в паспортах.</p>
+    </div>
+  </div>
+
+  <!-- 5 -->
+  <div class="accordion-item">
+    <div class="accordion-header">
+      <span>Контроль сварных швов</span>
+      <span class="accordion-icon">▼</span>
+    </div>
+    <div class="accordion-content">
+      <p>Обеспечьте неразрушающий контроль сварных соединений технологических трубопроводов с токсичными и высокотоксичными веществами в объеме 100% длины каждого шва.</p>
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <div class="accordion-item">
+    <div class="accordion-header">
+      <span>Системы аварийного освобождения</span>
+      <span class="accordion-icon">▼</span>
+    </div>
+    <div class="accordion-content">
+      <p>Поддерживайте специальные системы аварийного освобождения в постоянной готовности, оснастите их средствами контроля и управления, не используйте для иных целей.</p>
+    </div>
+  </div>
+
+  <!-- 7 -->
+  <div class="accordion-item">
+    <div class="accordion-header">
+      <span>Площадки слива и налива</span>
+      <span class="accordion-icon">▼</span>
+    </div>
+    <div class="accordion-content">
+      <p>Приведите площадки слива и налива кислот и щелочей в цистерны в соответствие с уточненными требованиями.</p>
+    </div>
+  </div>
+
+  <!-- 8 -->
+  <div class="accordion-item">
+    <div class="accordion-header">
+      <span>Защита от химического поражения</span>
+      <span class="accordion-icon">▼</span>
+    </div>
+    <div class="accordion-content">
+      <p>Разработайте и реализуйте организационно-технические меры защиты персонала от химического поражения при наличии в оборудовании химически опасных веществ или риска их образования.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const headers = document.querySelectorAll('.accordion-header');
+  
+  headers.forEach(header => {
+    header.addEventListener('click', () => {
+      const currentItem = header.parentElement;
+      const isActive = header.classList.contains('active');
+      
+      // Закрываем все открытые
+      document.querySelectorAll('.accordion-header').forEach(h => {
+        h.classList.remove('active');
+        h.nextElementSibling.classList.remove('open');
+      });
+      
+      // Если текущий не был активен — открываем
+      if (!isActive) {
+        header.classList.add('active');
+        header.nextElementSibling.classList.add('open');
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
