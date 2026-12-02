@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тренажёр: Распредели по ФНП</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #1a1a1a;
+    --muted: #6b7280;
+    --card-bg: #ffffff;
+    --card-border: #e5e7eb;
+    --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    --col-hopo-bg: #eff6ff;
+    --col-hopo-head: #dbeafe;
+    --col-hopo-text: #1d4ed8;
+    --col-chlor-bg: #f5f3ff;
+    --col-chlor-head: #ede9fe;
+    --col-chlor-text: #6d28d9;
+    --btn-bg: #f3f4f6;
+    --btn-text: #9ca3af;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+  .header { text-align: center; margin-bottom: 24px; max-width: 600px; }
+  .header h1 { font-size: 18px; font-weight: 700; text-transform: uppercase; margin: 0 0 8px; letter-spacing: 0.5px; }
+  .header p { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.4; }
+
+  /* Верхняя зона с карточкой */
+  .card-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    width: 100%;
+    max-width: 600px;
+    position: relative;
+  }
+  .arrow {
+    color: #9ca3af;
+    font-size: 24px;
+    user-select: none;
+    cursor: pointer;
+    padding: 8px;
+  }
+  .arrow:hover { color: #4b5563; }
+  
+  .main-card-wrap {
+    position: relative;
+    min-width: 320px;
+    max-width: 440px;
+    width: 100%;
+  }
+  .main-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 24px 32px;
+    box-shadow: var(--card-shadow);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    transition: transform 0.2s, opacity 0.2s;
+  }
+  .main-card:active { cursor: grabbing; }
+  .main-card.dragging { opacity: 0.4; }
+  .main-card.hidden { opacity: 0; pointer-events: none; transform: scale(0.95); }
+
+  /* Нижняя зона с колонками */
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+    max-width: 600px;
+    margin-bottom: 16px;
+  }
+  .col {
+    border-radius: 12px;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid transparent;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .col.hopo { background: var(--col-hopo-bg); border-color: #bfdbfe; }
+  .col.chlor { background: var(--col-chlor-bg); border-color: #ddd6fe; }
+  .col.over { border-color: #9ca3af; background: #f3f4f6; border-style: dashed; }
+  
+  .col-head {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 12px;
+  }
+  .col.hopo .col-head { background: var(--col-hopo-head); color: var(--col-hopo-text); }
+  .col.chlor .col-head { background: var(--col-chlor-head); color: var(--col-chlor-text); }
+  
+  .dropzone {
+    padding: 12px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .placed-card {
+    background: #fff;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    animation: pop 0.2s ease-out;
+  }
+  .placed-card.wrong { border-color: #ef4444; color: #b91c1c; background: #fef2f2; }
+  @keyframes pop { 0% { transform: scale(0.95); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+  /* Кнопка проверки */
+  .check-btn {
+    width: 100%;
+    max-width: 600px;
+    padding: 14px;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: not-allowed;
+    transition: background 0.2s, color 0.2s;
+  }
+  .check-btn.active {
+    background: #1e88e5;
+    color: #fff;
+    cursor: pointer;
+  }
+  .check-btn.active:hover { background: #1565c0; }
+
+  /* Результаты */
+  .result-modal {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 100;
+  }
+  .result-modal.show { opacity: 1; pointer-events: auto; }
+  .result-box {
+    background: #fff;
+    border-radius: 12px;
+    padding: 32px;
+    text-align: center;
+    max-width: 400px;
+    width: 90%;
+  }
+  .result-box h2 { margin: 0 0 16px; font-size: 20px; }
+  .result-box p { margin: 0 0 24px; font-size: 16px; color: var(--muted); }
+  .result-box button {
+    background: #1e88e5;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Распредели по ФНП</h1>
+  <p>Перетащите карточку в нужную колонку: ХОПО (№271) или Хлор (№350).</p>
+</div>
+
+<div class="card-area">
+  <div class="arrow" id="prev-btn">‹</div>
+  <div class="main-card-wrap">
+    <div class="main-card" id="main-card" draggable="true">Загрузка...</div>
+  </div>
+  <div class="arrow" id="next-btn">›</div>
+</div>
+
+<div class="columns">
+  <div class="col hopo" data-target="hopo">
+    <div class="col-head">ХОПО (приказ №271)</div>
+    <div class="dropzone" id="zone-hopo"></div>
+  </div>
+  <div class="col chlor" data-target="chlor">
+    <div class="col-head">Хлор (приказ №350)</div>
+    <div class="dropzone" id="zone-chlor"></div>
+  </div>
+</div>
+
+<button class="check-btn" id="check-btn" disabled>Проверить результат</button>
+
+<div class="result-modal" id="result-modal">
+  <div class="result-box">
+    <h2>Результат</h2>
+    <p id="result-text">Вы ответили верно на 0 из 15.</p>
+    <button id="restart-btn">Начать заново</button>
+  </div>
+</div>
+
+<script>
+const CARDS = [
+  {id:1,  text:"Заменяет приказ Ростехнадзора от 07.12.2020 №500", answer:"hopo"},
+  {id:2,  text:"Заменяет приказ Ростехнадзора от 03.12.2020 №486", answer:"chlor"},
+  {id:3,  text:"Утверждён приказом Ростехнадзора от 05.08.2026 №271", answer:"hopo"},
+  {id:4,  text:"Утверждён приказом Ростехнадзора от 30.09.2026 №350", answer:"chlor"},
+  {id:5,  text:"Объём неразрушающего контроля сварных швов увеличен до 100% длины каждого шва для трубопроводов с токсичными и высокотоксичными веществами", answer:"hopo"},
+  {id:6,  text:"Запрет наполнять жидким хлором тару из-под других продуктов без продления назначенного срока службы", answer:"chlor"},
+  {id:7,  text:"По взрыву и пожару отсылает к приказу №533", answer:"hopo"},
+  {id:8,  text:"Из-под действия выведен гипохлорит натрия (калия) из систем поглощения, если он не отгружается как товарный", answer:"chlor"},
+  {id:9,  text:"Требует установить назначенный срок службы для оборудования, машин и трубопроводной арматуры с учётом условий эксплуатации", answer:"hopo"},
+  {id:10, text:"Число разделов выросло с 17 до 28, документ стал короче на 21 пункт", answer:"chlor"},
+  {id:11, text:"Для объекта «Дробильное отделение» приоритет у ФНП растительного сырья (приказ №137)", answer:"hopo"},
+  {id:12, text:"Требует иметь проект объекта в бумажном и (или) электронном виде, утраченный — восстановить", answer:"chlor"},
+  {id:13, text:"Запрещает использовать специальные системы аварийного освобождения для иных, не предусмотренных целей", answer:"hopo"},
+  {id:14, text:"Требует разработать организационно-технические меры защиты персонала от химического поражения", answer:"hopo"},
+  {id:15, text:"Самообследование — до 01.12.2027, план компенсационных мер — не более 12 месяцев со дня выявления несоответствий", answer:"chlor"}
+];
+
+const mainCard = document.getElementById('main-card');
+const zoneHopo = document.getElementById('zone-hopo');
+const zoneChlor = document.getElementById('zone-chlor');
+const checkBtn = document.getElementById('check-btn');
+const modal = document.getElementById('result-modal');
+const resultText = document.getElementById('result-text');
+const colElements = document.querySelectorAll('.col');
+
+let queue = [];
+let currentIndex = 0;
+let answers = {}; 
+
+function init() {
+  queue = [...CARDS].sort(() => Math.random() - 0.5);
+  currentIndex = 0;
+  answers = {};
+  zoneHopo.innerHTML = '';
+  zoneChlor.innerHTML = '';
+  modal.classList.remove('show');
+  updateBtn();
+  renderCard();
+}
+
+function renderCard() {
+  if (currentIndex >= queue.length) {
+    mainCard.textContent = "Все карточки распределены!";
+    mainCard.classList.add('hidden');
+    return;
+  }
+  mainCard.classList.remove('hidden');
+  mainCard.textContent = queue[currentIndex].text;
+  mainCard.dataset.id = queue[currentIndex].id;
+  mainCard.draggable = true;
+}
+
+document.getElementById('next-btn').addEventListener('click', () => {
+  if (currentIndex < queue.length - 1) { currentIndex++; renderCard(); }
+});
+document.getElementById('prev-btn').addEventListener('click', () => {
+  if (currentIndex > 0) { currentIndex--; renderCard(); }
+});
+
+// Drag and Drop
+mainCard.addEventListener('dragstart', e => {
+  e.dataTransfer.setData('text/plain', currentIndex);
+  mainCard.classList.add('dragging');
+});
+mainCard.addEventListener('dragend', () => {
+  mainCard.classList.remove('dragging');
+});
+
+colElements.forEach(col => {
+  col.addEventListener('dragover', e => {
+    e.preventDefault();
+    col.classList.add('over');
+  });
+  col.addEventListener('dragleave', () => {
+    col.classList.remove('over');
+  });
+  col.addEventListener('drop', e => {
+    e.preventDefault();
+    col.classList.remove('over');
+    const idx = parseInt(e.dataTransfer.getData('text/plain'), 10);
+    if (idx === currentIndex) {
+      const card = queue[currentIndex];
+      const target = col.dataset.target;
+      
+      // Если уже был ответ, удаляем старый
+      if (answers[card.id]) {
+        const oldTarget = answers[card.id];
+        const oldZone = oldTarget === 'hopo' ? zoneHopo : zoneChlor;
+        const oldCard = Array.from(oldZone.children).find(el => el.dataset.id == card.id);
+        if (oldCard) oldCard.remove();
+      }
+
+      answers[card.id] = target;
+      
+      const placed = document.createElement('div');
+      placed.className = 'placed-card';
+      placed.dataset.id = card.id;
+      placed.textContent = card.text;
+      if (target !== card.answer) placed.classList.add('wrong');
+      
+      (target === 'hopo' ? zoneHopo : zoneChlor).appendChild(placed);
+
+      // Автоматический переход к следующей карточке
+      if (currentIndex < queue.length - 1) {
+        setTimeout(() => {
+          currentIndex++;
+          renderCard();
+        }, 300);
+      } else {
+        mainCard.textContent = "Все карточки распределены!";
+        mainCard.classList.add('hidden');
+      }
+      updateBtn();
+    }
+  });
+});
+
+// Клик по карточке (альтернатива drag-and-drop для мобильных)
+mainCard.addEventListener('click', () => {
+  if (currentIndex >= queue.length) return;
+  const choice = confirm("Нажмите ОК для «ХОПО (№271)», Отмена для «Хлор (№350)»");
+  const target = choice ? 'hopo' : 'chlor';
+  const card = queue[currentIndex];
+  
+  if (answers[card.id]) {
+    const oldTarget = answers[card.id];
+    const oldZone = oldTarget === 'hopo' ? zoneHopo : zoneChlor;
+    const oldCard = Array.from(oldZone.children).find(el => el.dataset.id == card.id);
+    if (oldCard) oldCard.remove();
+  }
+
+  answers[card.id] = target;
+  
+  const placed = document.createElement('div');
+  placed.className = 'placed-card';
+  placed.dataset.id = card.id;
+  placed.textContent = card.text;
+  if (target !== card.answer) placed.classList.add('wrong');
+  
+  (target === 'hopo' ? zoneHopo : zoneChlor).appendChild(placed);
+
+  if (currentIndex < queue.length - 1) {
+    currentIndex++;
+    renderCard();
+  } else {
+    mainCard.textContent = "Все карточки распределены!";
+    mainCard.classList.add('hidden');
+  }
+  updateBtn();
+});
+
+function updateBtn() {
+  const total = queue.length;
+  const answered = Object.keys(answers).length;
+  if (answered === total) {
+    checkBtn.classList.add('active');
+    checkBtn.disabled = false;
+  } else {
+    checkBtn.classList.remove('active');
+    checkBtn.disabled = true;
+  }
+}
+
+checkBtn.addEventListener('click', () => {
+  let correct = 0;
+  queue.forEach(c => {
+    if (answers[c.id] === c.answer) correct++;
+  });
+  resultText.textContent = `Вы ответили верно на ${correct} из ${queue.length}.`;
+  modal.classList.add('show');
+});
+
+document.getElementById('restart-btn').addEventListener('click', init);
+
+init();
+</script>
+</body>
+</html>
