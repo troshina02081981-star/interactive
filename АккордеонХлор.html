@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Аккордеон: Подготовка к новым ФНП хлора №350</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --panel: #f0f7ff;
+    --text: #0f2a4a;
+    --muted: #5b7a99;
+    --accent: #1e88e5;
+    --border: #cfe3f7;
+    --hover: #e3f0fc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 20px;
+    max-width: 640px;
+    margin: 0 auto;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  
+  .accordion-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: #fff;
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  
+  .accordion-item:hover {
+    box-shadow: 0 2px 8px rgba(30,136,229,0.08);
+  }
+
+  .accordion-header {
+    background: var(--panel);
+    padding: 14px 16px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .accordion-header:hover {
+    background: var(--hover);
+    color: var(--accent);
+  }
+
+  .accordion-header.active {
+    background: var(--hover);
+    color: var(--accent);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .accordion-icon {
+    font-size: 12px;
+    transition: transform 0.3s ease;
+    color: var(--accent);
+  }
+
+  .accordion-header.active .accordion-icon {
+    transform: rotate(180deg);
+  }
+
+  .accordion-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out, padding 0.3s ease-out;
+    padding: 0 16px;
+    background: #fff;
+  }
+
+  .accordion-content.open {
+    max-height: 350px; /* запас высоты */
+    padding: 14px 16px;
+  }
+
+  .accordion-content p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<div class="accordion-wrap">
+
+  <div class="accordion-item">
+    <div class="accordion-header">
+      <span>Проведите аудит</span>
+      <span class="accordion-icon">▼</span>
+    </div>
+    <div class="accordion-content">
+      <p>Уже сейчас проанализируйте, какие участки вашего ОПО подпадают под новые требования. Особое внимание уделите проектной документации – проверьте ее актуальность и целостность.</p>
+    </div>
+  </div>
+
+  <div class="accordion-item">
+    <div class="accordion-header">
+      <span>Запланируйте самообследование</span>
+      <span class="accordion-icon">▼</span>
+    </div>
+    <div class="accordion-content">
+      <p>Если вы еще не начали эту процедуру, составьте график. Важно не пропустить срок – до 01.12.2027.</p>
+    </div>
+  </div>
+
+  <div class="accordion-item">
+    <div class="accordion-header">
+      <span>Продумайте компенсационные меры</span>
+      <span class="accordion-icon">▼</span>
+    </div>
+    <div class="accordion-content">
+      <p>При выявлении несоответствий в ходе самообследования не просто фиксируйте их, а сразу продумывайте компенсационные меры и план их реализации.</p>
+    </div>
+  </div>
+
+  <div class="accordion-item">
+    <div class="accordion-header">
+      <span>Проверьте парк емкостей</span>
+      <span class="accordion-icon">▼</span>
+    </div>
+    <div class="accordion-content">
+      <p>Убедитесь, что тара для жидкого хлора либо изначально под него предназначена, либо у нее официально продлен срок службы.</p>
+    </div>
+  </div>
+
+  <div class="accordion-item">
+    <div class="accordion-header">
+      <span>Сверьте планы локализации аварий</span>
+      <span class="accordion-icon">▼</span>
+    </div>
+    <div class="accordion-content">
+      <p>Новые Правила могут внести коррективы в уже существующие планы, проверьте, учтены ли в них все актуальные требования к системам противоаварийной защиты, поглощения выбросов и другим системам.</p>
+    </div>
+  </div>
+
+  <div class="accordion-item">
+    <div class="accordion-header">
+      <span>Следите за разъяснениями Ростехнадзора</span>
+      <span class="accordion-icon">▼</span>
+    </div>
+    <div class="accordion-content">
+      <p>В процессе применения документа могут появляться дополнительные комментарии, которые помогут точнее интерпретировать отдельные пункты.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const headers = document.querySelectorAll('.accordion-header');
+  
+  headers.forEach(header => {
+    header.addEventListener('click', () => {
+      const isActive = header.classList.contains('active');
+      
+      // Закрываем все открытые
+      document.querySelectorAll('.accordion-header').forEach(h => {
+        h.classList.remove('active');
+        h.nextElementSibling.classList.remove('open');
+      });
+      
+      // Если текущий не был активен — открываем
+      if (!isActive) {
+        header.classList.add('active');
+        header.nextElementSibling.classList.add('open');
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
