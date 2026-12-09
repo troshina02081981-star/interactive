@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Сварочные работы на ОПО</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Arial, sans-serif;
+    background: #fff;
+    color: #1f2933;
+    padding: 20px 14px;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 620px; margin: 0 auto; }
+  h1 { font-size: 18px; color: #0b3d6b; margin-bottom: 14px; }
+  .bar { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+  .fill { height: 100%; background: #0b6bcb; width: 0; transition: width .25s; }
+  .count { font-size: 12px; color: #777; margin-bottom: 14px; }
+  .q { font-size: 15px; font-weight: bold; margin-bottom: 12px; }
+  .opt {
+    display: block; width: 100%; text-align: left;
+    padding: 10px 12px; margin: 7px 0;
+    border: 1.5px solid #ddd; border-radius: 7px;
+    background: #fff; font-size: 14px; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .opt:hover:not(:disabled) { border-color: #0b6bcb; }
+  .opt:disabled { cursor: default; }
+  .opt.correct { border-color: #2f9e44; background: #f0fbf2; }
+  .opt.wrong { border-color: #e03131; background: #fff5f5; }
+  .fb { padding: 10px 12px; border-radius: 7px; margin: 12px 0; font-size: 13px; display: none; }
+  .fb.show { display: block; }
+  .fb.ok { background: #f0fbf2; border-left: 3px solid #2f9e44; }
+  .fb.no { background: #fff5f5; border-left: 3px solid #e03131; }
+  .btn {
+    padding: 10px 20px; background: #0b6bcb; color: #fff;
+    border: none; border-radius: 7px; font-size: 14px;
+    cursor: pointer; margin-top: 10px;
+  }
+  .btn:disabled { background: #c5cdd6; cursor: not-allowed; }
+  .score { font-size: 32px; font-weight: bold; margin: 16px 0 8px; }
+  .score.good { color: #2f9e44; }
+  .score.mid { color: #f08c00; }
+  .score.bad { color: #e03131; }
+  .sub { font-size: 13px; color: #666; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Сварочные работы на ОПО</h1>
+  <div class="bar"><div class="fill" id="fill"></div></div>
+  <div class="count" id="count"></div>
+  <div id="app"></div>
+</div>
+
+<script>
+var Q = [
+  { q: "С какой даты вступают в силу восемь приказов?", o: ["1 января 2027", "1 марта 2027", "1 сентября 2027", "1 декабря 2027"], c: 1, e: "Все восемь приказов вступают в силу с 1 марта 2027 года." },
+  { q: "Какой приказ утверждает новые ФНП по сварочным работам?", o: ["№ 409", "№ 412", "№ 415", "№ 416"], c: 1, e: "Приказ № 412 от 20.11.2026 утверждает новые ФНП." },
+  { q: "Что подтверждает допуск организации к сварочным работам?", o: ["Бумажный документ", "Запись в реестре", "Сертификат СРО", "Решение Ростехнадзора"], c: 1, e: "Допуск подтверждается записью в соответствующем реестре." },
+  { q: "Сколько реестров СРО выделяет приказ № 416?", o: ["Один", "Два", "Три", "Четыре"], c: 2, e: "Три: организации и ИП, работники, аттестационные центры." },
+  { q: "Кто проводит проверку готовности организаций и работников?", o: ["Ростехнадзор", "Аттестационные центры — члены СРО", "Независимые эксперты", "Самозаявитель"], c: 1, e: "Проверку проводят аттестационные центры — члены СРО." },
+  { q: "Срок решения Ростехнадзора о внесении СРО в реестр?", o: ["5 рабочих дней", "10 рабочих дней", "30 дней", "3 дня"], c: 1, e: "Не более 10 рабочих дней." },
+  { q: "Минимум аттестационных центров в СРО?", o: ["Три", "Пять", "Десять", "Двадцать"], c: 2, e: "Не менее десяти аттестационных центров." },
+  { q: "Какие данные работника доступны только с его согласия?", o: ["Регистрационный номер", "Шифр клейма", "ФИО и дата рождения", "Срок действия"], c: 2, e: "ФИО и дата рождения — при наличии согласия по ст. 10.1 ФЗ № 152-ФЗ." },
+  { q: "Что НЕ входит в навыки специалиста по промбезопасности?", o: ["Проверка реестров", "Аудит документации", "Самостоятельная сварка", "Разграничение ответственности"], c: 2, e: "Специалист не выполняет сварочные работы сам." },
+  { q: "Какой закон стал основанием для пакета приказов?", o: ["№ 116-ФЗ", "№ 94-ФЗ от 09.04.2026", "№ 315-ФЗ", "Постановление № 401"], c: 1, e: "Федеральный закон от 09.04.2026 № 94-ФЗ." }
+];
+
+var idx = 0, chosen = [], locked = [];
+var app = document.getElementById('app');
+var fill = document.getElementById('fill');
+var cnt = document.getElementById('count');
+
+function render() {
+  if (idx >= Q.length) return result();
+  var q = Q[idx];
+  cnt.textContent = 'Вопрос ' + (idx + 1) + ' из ' + Q.length;
+  fill.style.width = (((idx + (locked[idx] ? 1 : 0)) / Q.length) * 100) + '%';
+
+  var h = '<div class="q">' + q.q + '</div>';
+  for (var i = 0; i < q.o.length; i++) {
+    var cls = 'opt';
+    if (locked[idx]) {
+      if (i === q.c) cls += ' correct';
+      else if (i === chosen[idx]) cls += ' wrong';
+    }
+    h += '<button class="' + cls + '" data-i="' + i + '"' + (locked[idx] ? ' disabled' : '') + '>' + q.o[i] + '</button>';
+  }
+  if (locked[idx]) {
+    var ok = chosen[idx] === q.c;
+    h += '<div class="fb show ' + (ok ? 'ok' : 'no') + '"><b>' + (ok ? 'Верно.' : 'Неверно.') + '</b> ' + q.e + '</div>';
+  }
+  h += '<button class="btn" id="next"' + (chosen[idx] == null ? ' disabled' : '') + '>' +
+       (locked[idx] ? (idx === Q.length - 1 ? 'Результат' : 'Далее') : 'Ответить') + '</button>';
+  app.innerHTML = h;
+
+  var opts = app.querySelectorAll('.opt');
+  for (var j = 0; j < opts.length; j++) {
+    opts[j].onclick = function() {
+      if (locked[idx]) return;
+      chosen[idx] = +this.getAttribute('data-i');
+      render();
+    };
+  }
+  document.getElementById('next').onclick = function() {
+    if (!locked[idx]) { locked[idx] = true; render(); }
+    else { idx++; render(); }
+  };
+}
+
+function result() {
+  var ok = 0;
+  for (var i = 0; i < Q.length; i++) if (chosen[i] === Q[i].c) ok++;
+  var pct = Math.round(ok / Q.length * 100);
+  var cls = pct >= 80 ? 'good' : pct >= 50 ? 'mid' : 'bad';
+  cnt.textContent = 'Результат';
+  fill.style.width = '100%';
+  app.innerHTML =
+    '<div class="score ' + cls + '">' + ok + ' / ' + Q.length + ' (' + pct + '%)</div>' +
+    '<div class="sub">' + (pct >= 80 ? 'Отличный результат' : pct >= 50 ? 'Есть что подтянуть' : 'Стоит повторить материал') + '</div>' +
+    '<button class="btn" id="again">Пройти заново</button>';
+  document.getElementById('again').onclick = function() {
+    idx = 0; chosen = []; locked = []; render();
+  };
+}
+
+render();
+</script>
+</body>
+</html>
