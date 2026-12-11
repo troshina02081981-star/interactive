@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Распределение обязанностей по ПБ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #ffffff;
+    padding: 10px;
+    color: #2c3e50;
+    display: flex; justify-content: center;
+  }
+  .app { width: 100%; max-width: 820px; }
+  h1 {
+    font-size: 14px; text-align: center;
+    margin-bottom: 8px; color: #1f4e79; font-weight: 700;
+  }
+
+  /* ===== СТОПКА ===== */
+  .deck-wrap {
+    display: flex; flex-direction: column; align-items: center;
+    margin-bottom: 14px;
+  }
+  .deck-label {
+    font-size: 10px; color: #95a5a6; margin-bottom: 4px;
+    white-space: nowrap;
+  }
+  .deck {
+    position: relative;
+    width: 150px;
+    height: 40px;
+  }
+  .deck .card {
+    position: absolute;
+    left: 0; top: 0;
+    width: 150px;
+    /* Никаких трансформаций */
+  }
+
+  /* ===== КАРТОЧКА ===== */
+  .card {
+    background: #fff;
+    border: 1px solid #c4d0dd;
+    border-radius: 4px;
+    padding: 4px 6px;
+    font-size: 10px;
+    min-height: 26px;
+    font-weight: 600; color: #2c3e50;
+    cursor: grab; user-select: none;
+    box-shadow: 0 1px 2px rgba(0,0,0,.1);
+    text-align: center;
+    position: relative;
+    line-height: 1.15;
+    /* Убираем любые эффекты наведения */
+    transition: none;
+  }
+  .card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 2px; background: #3498db; border-radius: 4px 0 0 4px;
+  }
+  .card:active { cursor: grabbing; }
+  .card.dragging { opacity: .4; }
+  .card.correct { border-color: #27ae60; background: #eafaf1; }
+  .card.incorrect { border-color: #c0392b; background: #fdecec; }
+
+  /* ===== ДОСКА ГРУПП ===== */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .group {
+    display: flex; flex-direction: column;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    background: #fbfcfe;
+    overflow: hidden;
+  }
+  .group-title {
+    background: #eaf0f7; color: #1f4e79;
+    font-size: 9px; font-weight: 700;
+    text-align: center; padding: 3px 2px;
+    text-transform: uppercase; letter-spacing: .2px;
+    border-bottom: 1px solid #dbe4ee;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dropzone {
+    flex: 1; min-height: 60px;
+    padding: 3px;
+    display: flex; flex-direction: column; gap: 2px;
+    align-items: center;
+    transition: background .15s;
+  }
+  .dropzone .card {
+    width: 100%; position: static; box-shadow: none;
+    transform: none; font-size: 9px; padding: 3px 4px;
+    min-height: auto;
+  }
+  .dropzone.drag-over { background: #e3f2fd; }
+  .shelf {
+    height: 4px; background: #a07a54;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.3);
+  }
+
+  /* ===== УПРАВЛЕНИЕ ===== */
+  .controls { text-align: center; margin-top: 10px; }
+  .btn {
+    background: #1f4e79; color: #fff; border: none;
+    padding: 6px 16px; border-radius: 4px; font-size: 12px;
+    cursor: pointer; font-weight: 600; margin: 0 3px;
+  }
+  .btn:hover { background: #16395a; }
+  .btn-sec { background: #95a5a6; }
+  .btn-sec:hover { background: #7f8c8d; }
+  .status {
+    margin-top: 6px; font-size: 11px; font-weight: 700; min-height: 14px;
+  }
+  .status.success { color: #27ae60; }
+  .status.error { color: #c0392b; }
+
+  @media (max-width: 600px) {
+    .board { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Распределите обязанности по группам</h1>
+
+  <!-- СТОПКА -->
+  <div class="deck-wrap">
+    <div class="deck-label">Обязанности (берите верхнюю карту)</div>
+    <div class="deck" id="poolZone"></div>
+  </div>
+
+  <!-- ГРУППЫ -->
+  <div class="board" id="boardZone"></div>
+
+  <div class="controls">
+    <button class="btn" onclick="checkAnswers()">Проверить</button>
+    <button class="btn btn-sec" onclick="resetGame()">Сбросить</button>
+    <div class="status" id="statusMsg"></div>
+  </div>
+</div>
+
+<script>
+/* ================== ДАННЫЕ ================== */
+const groups = {
+  "1. Регистрация":   ["Идентификация", "Регистрация", "Страхование", "Лицензирование"],
+  "2. Контроль":      ["Акты проверок", "Профилактика", "Устранение нарушений"],
+  "3. Персонал":      ["Протоколы ДПО", "График аттестаций", "Проверка знаний"],
+  "4. ЛНА":           ["СУПБ", "ПМЛА", "Приказ о ПК", "Положение о ПК"],
+  "5. Отчеты":        ["Сведения о ПК", "Отчет инцидента"],
+  "6. Происшествия":  ["Учет", "Аварии", "Инциденты", "Несчастные случаи"]
+};
+
+const poolZone  = document.getElementById('poolZone');
+const boardZone = document.getElementById('boardZone');
+let draggedCard = null;
+
+/* ================== УТИЛИТЫ ================== */
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ================== ГЕНЕРАЦИЯ ================== */
+function initGame() {
+  poolZone.innerHTML = '';
+  boardZone.innerHTML = '';
+
+  // Группы
+  for (const g in groups) {
+    const grp = document.createElement('div');
+    grp.className = 'group';
+    grp.innerHTML = `
+      <div class="group-title">${g}</div>
+      <div class="dropzone" data-group="${g}"
+           ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="drop(event)"></div>
+      <div class="shelf"></div>`;
+    boardZone.appendChild(grp);
+  }
+
+  // Стопка
+  const all = [];
+  for (const g in groups) groups[g].forEach(t => all.push({text:t, correct:g}));
+  shuffle(all);
+
+  all.forEach((d, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.draggable = true;
+    card.textContent = d.text;
+    card.dataset.correctGroup = d.correct;
+    
+    // Строгое наложение друг на друга
+    card.style.zIndex = all.length - i;
+
+    card.addEventListener('dragstart', dragStart);
+    card.addEventListener('dragend', dragEnd);
+    poolZone.appendChild(card);
+  });
+}
+
+/* ================== DRAG & DROP ================== */
+function dragStart(e) {
+  draggedCard = e.target;
+  e.target.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', '');
+}
+function dragEnd(e) {
+  e.target.classList.remove('dragging');
+  document.querySelectorAll('.dropzone').forEach(z => z.classList.remove('drag-over'));
+  draggedCard = null;
+}
+function dragOver(e) {
+  e.preventDefault();
+  e.currentTarget.classList.add('drag-over');
+}
+function dragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+function drop(e) {
+  e.preventDefault();
+  const zone = e.currentTarget;
+  zone.classList.remove('drag-over');
+  if (draggedCard) {
+    draggedCard.classList.remove('correct', 'incorrect');
+    draggedCard.style.position = 'static';
+    draggedCard.style.zIndex = '';
+    zone.appendChild(draggedCard);
+  }
+}
+
+// возврат в стопку
+poolZone.addEventListener('dragover', e => e.preventDefault());
+poolZone.addEventListener('drop', e => {
+  e.preventDefault();
+  if (draggedCard) {
+    draggedCard.classList.remove('correct', 'incorrect');
+    draggedCard.style.position = 'absolute';
+    draggedCard.style.top = '0';
+    draggedCard.style.left = '0';
+    draggedCard.style.zIndex = 1000;
+    poolZone.appendChild(draggedCard);
+  }
+});
+
+/* ================== ПРОВЕРКА ================== */
+function checkAnswers() {
+  const msg = document.getElementById('statusMsg');
+  msg.textContent = ''; msg.className = 'status';
+
+  let total = 0, correct = 0;
+  boardZone.querySelectorAll('.dropzone').forEach(zone => {
+    const g = zone.dataset.group;
+    zone.querySelectorAll('.card').forEach(c => {
+      total++;
+      c.classList.remove('correct','incorrect');
+      if (c.dataset.correctGroup === g) { c.classList.add('correct'); correct++; }
+      else c.classList.add('incorrect');
+    });
+  });
+
+  const totalDuties = poolZone.querySelectorAll('.card').length +
+                      boardZone.querySelectorAll('.card').length;
+  const left = poolZone.querySelectorAll('.card').length;
+
+  if (left > 0) {
+    msg.textContent = `Осталось ${left} нераспределенных.`;
+    msg.className = 'status error';
+    return;
+  }
+  if (correct === totalDuties) {
+    msg.textContent = `Отлично! Все ${totalDuties} верно.`;
+    msg.className = 'status success';
+  } else {
+    msg.textContent = `Верно ${correct} из ${totalDuties}.`;
+    msg.className = 'status error';
+  }
+}
+
+function resetGame() {
+  document.getElementById('statusMsg').textContent = '';
+  initGame();
+}
+
+initGame();
+</script>
+</body>
+</html>
