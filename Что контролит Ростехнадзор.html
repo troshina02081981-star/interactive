@@ -1,0 +1,268 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Что контролирует Ростехнадзор</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 16px;
+  font-family: Arial, sans-serif;
+  background: #f7f8fa;
+  color: #173e59;
+}
+
+.container {
+  max-width: 760px;
+  margin: auto;
+}
+
+h2 {
+  text-align: center;
+  font-size: 25px;
+  margin: 0 0 16px;
+  color: #145578;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
+}
+
+.item {
+  cursor: pointer;
+  border: 1px solid #e1e5eb;
+  border-radius: 10px;
+  padding: 8px 3px;
+  background: white;
+  text-align: center;
+  transition: .2s;
+}
+
+.item:hover, .item.active {
+  border: 2px solid #287da5;
+  background: #eaf4fa;
+  transform: translateY(-2px);
+}
+
+.picture {
+  font-size: 34px;
+  height: 48px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.number {
+  font-size: 13px;
+  font-weight: bold;
+  margin-top: 4px;
+}
+
+.name {
+  font-size: 11px;
+  color: #536779;
+  margin-top: 3px;
+}
+
+.info {
+  display: none;
+  margin-top: 12px;
+  padding: 16px;
+  background: white;
+  border: 1px solid #dce4eb;
+  border-left: 4px solid #287da5;
+  border-radius: 10px;
+}
+
+.info.show { display: block; }
+
+.info h3 {
+  margin: 0 0 10px;
+  font-size: 19px;
+  color: #145578;
+}
+
+.info p {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 7px 0;
+  color: #354b5d;
+}
+
+.close {
+  float: right;
+  cursor: pointer;
+  border: none;
+  background: #edf1f5;
+  border-radius: 50%;
+  padding: 5px 9px;
+}
+
+.hint {
+  text-align: center;
+  font-size: 12px;
+  color: #788895;
+  margin-top: 12px;
+}
+
+@media(max-width:420px) {
+  .grid { grid-template-columns: repeat(3, 1fr); }
+  h2 { font-size: 21px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h2>Что контролирует Ростехнадзор</h2>
+
+<div class="grid" id="grid"></div>
+
+<div class="info" id="info">
+  <button class="close" onclick="closeInfo()">✕</button>
+  <h3 id="title"></h3>
+  <p><b>Объекты:</b> <span id="objects"></span></p>
+  <p><b>Оборудование:</b> <span id="equipment"></span></p>
+  <p><b>Основные опасности:</b> <span id="risks"></span></p>
+</div>
+
+<div class="hint">Нажмите на изображение, чтобы узнать подробнее</div>
+</div>
+
+<script>
+const data = [
+{
+n:"Б.1", icon:"⚗️", name:"Химия",
+title:"Химическая и нефтехимическая промышленность",
+objects:"Химические производства, нефтеперерабатывающие и нефтехимические предприятия.",
+equipment:"Реакторы, насосы, компрессоры, резервуары, трубопроводы.",
+risks:"Токсичные выбросы, пожары, взрывы, химические отравления."
+},
+{
+n:"Б.2", icon:"🛢️", name:"Нефтегаз",
+title:"Нефтяная и газовая промышленность",
+objects:"Нефтегазодобывающие предприятия, буровые установки и объекты транспортировки.",
+equipment:"Скважины, буровые установки, промысловые трубопроводы.",
+risks:"Утечки газа и нефти, пожары, взрывы."
+},
+{
+n:"Б.3", icon:"🏭", name:"Металлургия",
+title:"Металлургическая промышленность",
+objects:"Металлургические, сталеплавильные и литейные производства.",
+equipment:"Плавильные печи, ковши, металлургические агрегаты.",
+risks:"Высокие температуры, расплавленный металл, горючие газы."
+},
+{
+n:"Б.4", icon:"🚜", name:"Горные работы",
+title:"Горная промышленность",
+objects:"Предприятия открытой и подземной разработки месторождений.",
+equipment:"Экскаваторы, дробилки, конвейеры, горная техника.",
+risks:"Обрушения, оползни, пыль, аварии горного оборудования."
+},
+{
+n:"Б.5", icon:"⛏️", name:"Уголь",
+title:"Угольная промышленность",
+objects:"Угольные шахты, разрезы, обогатительные предприятия.",
+equipment:"Комбайны, шахтные конвейеры, вентиляционные установки.",
+risks:"Метан, угольная пыль, пожары, взрывы и обрушения."
+},
+{
+n:"Б.6", icon:"📐", name:"Маркшейдерия",
+title:"Маркшейдерское обеспечение горных работ",
+objects:"Горные предприятия, на которых выполняются маркшейдерские работы.",
+equipment:"Геодезические приборы, измерительные комплексы.",
+risks:"Ошибки измерений, деформации и нарушения границ выработок."
+},
+{
+n:"Б.7", icon:"🔧", name:"Газ",
+title:"Газораспределение и газопотребление",
+objects:"Газораспределительные сети, газопроводы и газопотребляющие объекты.",
+equipment:"ГРП, газопроводы, регуляторы давления, газовые котлы.",
+risks:"Утечки газа, загазованность, пожары и взрывы."
+},
+{
+n:"Б.8", icon:"♨️", name:"Под давлением",
+title:"Оборудование, работающее под давлением",
+objects:"Объекты с котлами, сосудами и трубопроводами под давлением.",
+equipment:"Котлы, сосуды, трубопроводы пара и горячей воды.",
+risks:"Разрушение оборудования, выброс пара, ожоги."
+},
+{
+n:"Б.9", icon:"🏗️", name:"Подъёмные",
+title:"Подъёмные сооружения",
+objects:"Объекты с кранами, подъёмниками и другими подъёмными сооружениями.",
+equipment:"Мостовые и башенные краны, подъёмники, тали.",
+risks:"Падение грузов, обрыв канатов, потеря устойчивости."
+},
+{
+n:"Б.10", icon:"🚛", name:"Транспорт",
+title:"Транспортирование опасных веществ",
+objects:"Объекты, связанные с транспортированием опасных веществ.",
+equipment:"Цистерны, вагоны-цистерны, специализированный транспорт.",
+risks:"Разгерметизация, утечки, пожары и отравления."
+},
+{
+n:"Б.11", icon:"🌾", name:"Зерно",
+title:"Хранение и переработка растительного сырья",
+objects:"Элеваторы, зернохранилища, мукомольные и комбикормовые производства.",
+equipment:"Силосы, нории, конвейеры, зерносушилки.",
+risks:"Взрывы пыли, пожары, самосогревание сырья."
+},
+{
+n:"Б.12", icon:"💥", name:"Взрывные работы",
+title:"Взрывные работы",
+objects:"Объекты, на которых выполняются взрывные работы.",
+equipment:"Взрывные материалы и специализированное оборудование.",
+risks:"Воздействие взрыва, разлёт породы, нештатное срабатывание."
+}
+];
+
+const grid = document.getElementById("grid");
+
+data.forEach((item, index) => {
+  const card = document.createElement("div");
+  card.className = "item";
+  card.innerHTML = `
+    <div class="picture">${item.icon}</div>
+    <div class="number">${item.n}</div>
+    <div class="name">${item.name}</div>
+  `;
+  card.onclick = () => showInfo(index, card);
+  grid.appendChild(card);
+});
+
+function showInfo(index, card) {
+  document.querySelectorAll(".item").forEach(el =>
+    el.classList.remove("active")
+  );
+
+  card.classList.add("active");
+
+  const item = data[index];
+
+  document.getElementById("title").textContent =
+    item.n + " — " + item.title;
+
+  document.getElementById("objects").textContent = item.objects;
+  document.getElementById("equipment").textContent = item.equipment;
+  document.getElementById("risks").textContent = item.risks;
+
+  document.getElementById("info").classList.add("show");
+}
+
+function closeInfo() {
+  document.getElementById("info").classList.remove("show");
+  document.querySelectorAll(".item").forEach(el =>
+    el.classList.remove("active")
+  );
+}
+</script>
+</body>
+</html>
