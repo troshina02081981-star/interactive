@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тренажер: Собери службу производственного контроля</title>
+</head>
+<body style="margin:0; padding:24px; background:#ffffff; color:#1e293b; font-family:'Segoe UI',system-ui,sans-serif; min-height:100vh; display:flex; justify-content:center; box-sizing:border-box;">
+
+<div style="width:100%; max-width:720px;">
+
+  <h1 style="font-size:1.5rem; margin:0 0 8px 0; color:#0f172a;">Собери службу производственного контроля</h1>
+  <p style="color:#64748b; font-size:.95rem; margin:0 0 20px 0;">Вы — руководитель предприятия с ОПО. Пройдите 3 раунда и бонусное задание, чтобы выстроить структуру ПК под свои условия.</p>
+
+  <div id="progress" style="display:flex; gap:6px; margin-bottom:16px;"></div>
+  <div id="quizArea"></div>
+
+  <div id="result" style="display:none; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:20px; margin-bottom:16px;">
+    <h2 style="font-size:1.2rem; margin:0 0 10px 0; color:#0f172a;">Итоговая карточка</h2>
+    <p id="scoreText" style="font-size:1.1rem; color:#0284c7; margin:0 0 10px 0;"></p>
+    <ul id="resultList" style="list-style:none; margin:10px 0 0 0; padding:0;"></ul>
+    <div style="margin-top:14px; padding:12px; border-radius:8px; background:#e0f2fe; border-left:3px solid #0284c7; font-size:.9rem; line-height:1.6; color:#1e293b;">
+      <strong>Чек-лист документов ПК:</strong><br>
+      • Положение о производственном контроле<br>
+      • Приказ о назначении ответственного за ПК<br>
+      • Приказ о создании службы ПК (при численности &gt; 500 чел.)<br>
+      • План мероприятий по ПК на год<br>
+      • Журнал учета инцидентов и аварий
+    </div>
+    <button id="restartBtn" type="button" style="display:inline-block; margin-top:14px; padding:10px 18px; border-radius:8px; border:none; background:#0284c7; color:#ffffff; font-weight:600; font-size:.95rem; cursor:pointer; font-family:inherit;">Пройти заново</button>
+  </div>
+
+</div>
+
+<script>
+const rounds = [
+  {
+    tag: "Раунд 1 · Численность 120 человек",
+    scenario: "Небольшое предприятие, один ОПО. Кто назначается ответственным за осуществление производственного контроля?",
+    options: [
+      { text: "Заместитель руководителя", correct: true,
+        feedback: "Верно. При численности менее 150 человек ответственным назначается один из заместителей руководителя." },
+      { text: "Специально назначенный работник", correct: false,
+        feedback: "Неверно. Специально назначенный работник — вариант для численности 150–500 человек." },
+      { text: "Руководитель службы производственного контроля", correct: false,
+        feedback: "Неверно. Служба ПК создается при численности более 500 человек." },
+      { text: "Сам руководитель организации", correct: false,
+        feedback: "Неверно. Руководитель несет ответственность за организацию ПК, но ответственным за осуществление назначает заместителя." }
+    ]
+  },
+  {
+    tag: "Раунд 2 · Численность 300 человек",
+    scenario: "Среднее предприятие, два ОПО разного класса опасности. Кто отвечает за производственный контроль?",
+    options: [
+      { text: "Заместитель руководителя", correct: false,
+        feedback: "Неверно. Заместитель — вариант для численности менее 150 человек." },
+      { text: "Специально назначенный работник", correct: true,
+        feedback: "Верно. При численности 150–500 человек руководитель назначает специально назначенного работника." },
+      { text: "Руководитель службы производственного контроля", correct: false,
+        feedback: "Неверно. Служба ПК создается при численности более 500 человек." },
+      { text: "Внешний консультант", correct: false,
+        feedback: "Неверно. Ответственность за организацию ПК несет руководитель организации, а осуществление — назначенный работник." }
+    ]
+  },
+  {
+    tag: "Раунд 3 · Численность 700 человек",
+    scenario: "Крупное производство, несколько ОПО. Как организовать производственный контроль?",
+    options: [
+      { text: "Назначить одного работника", correct: false,
+        feedback: "Неверно. При численности более 500 человек одного работника недостаточно." },
+      { text: "Создать службу производственного контроля во главе с руководителем службы", correct: true,
+        feedback: "Верно. При численности более 500 человек создается служба ПК, которую возглавляет руководитель службы." },
+      { text: "Возложить обязанности на заместителя руководителя", correct: false,
+        feedback: "Неверно. Заместитель — вариант для численности менее 150 человек." },
+      { text: "Передать на аутсорс", correct: false,
+        feedback: "Неверно. Организация ПК — обязанность эксплуатирующей организации, передать ее полностью нельзя." }
+    ]
+  },
+  {
+    tag: "Бонусный раунд · Задачи ПК",
+    scenario: "Выберите мероприятие, которое относится к задачам производственного контроля по п. 8 Правил № 2168.",
+    options: [
+      { text: "Контроль соблюдения требований промышленной безопасности", correct: true,
+        feedback: "Верно. Это одна из ключевых задач ПК." },
+      { text: "Проведение пожарного аудита", correct: false,
+        feedback: "Неверно. Пожарный аудит — отдельная процедура, не входит в задачи ПК по п. 8 Правил № 2168." },
+      { text: "Экологический мониторинг окружающей среды", correct: false,
+        feedback: "Неверно. Экологический мониторинг — самостоятельное направление, не задача ПК." },
+      { text: "Подготовка персонала к локализации и ликвидации последствий аварий", correct: true,
+        feedback: "Верно. Подготовка персонала к действиям при аварии — задача ПК." }
+    ]
+  }
+];
+
+let current = 0;
+let score = 0;
+let answers = [];
+
+const quizArea = document.getElementById('quizArea');
+const progress = document.getElementById('progress');
+const result = document.getElementById('result');
+const restartBtn = document.getElementById('restartBtn');
+
+function renderProgress(){
+  progress.innerHTML = '';
+  rounds.forEach((_, i) => {
+    const s = document.createElement('span');
+    s.style.cssText = 'flex:1; height:6px; border-radius:3px; background:' + (i < current ? '#0284c7' : '#e2e8f0') + ';';
+    progress.appendChild(s);
+  });
+}
+
+function renderRound(){
+  renderProgress();
+  if (current >= rounds.length) return showResult();
+
+  const r = rounds[current];
+  quizArea.innerHTML = '';
+
+  const card = document.createElement('div');
+  card.style.cssText = 'background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:20px; margin-bottom:16px;';
+
+  const tag = document.createElement('div');
+  tag.style.cssText = 'display:inline-block; font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; color:#0284c7; margin-bottom:8px;';
+  tag.textContent = r.tag;
+
+  const scenario = document.createElement('div');
+  scenario.style.cssText = 'font-size:1rem; line-height:1.5; margin-bottom:16px; color:#1e293b;';
+  scenario.textContent = r.scenario;
+
+  const optionsEl = document.createElement('div');
+  optionsEl.style.cssText = 'display:flex; flex-direction:column; gap:10px;';
+
+  const feedbackEl = document.createElement('div');
+  feedbackEl.style.cssText = 'margin-top:14px; padding:12px; border-radius:8px; font-size:.9rem; line-height:1.5; display:none; color:#1e293b;';
+
+  const nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.disabled = true;
+  nextBtn.textContent = 'Далее';
+  nextBtn.style.cssText = 'display:inline-block; margin-top:14px; padding:10px 18px; border-radius:8px; border:none; background:#0284c7; color:#ffffff; font-weight:600; font-size:.95rem; cursor:pointer; font-family:inherit; opacity:.4;';
+
+  nextBtn.onclick = () => { current++; renderRound(); };
+
+  r.options.forEach((opt) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = opt.text;
+    btn.style.cssText = 'text-align:left; padding:12px 14px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; color:#1e293b; font-size:.95rem; cursor:pointer; font-family:inherit;';
+    btn.onclick = () => {
+      optionsEl.querySelectorAll('button').forEach(b => { b.disabled = true; b.style.cursor = 'default'; });
+
+      if (opt.correct) {
+        btn.style.borderColor = '#16a34a';
+        btn.style.background = '#dcfce7';
+        score++;
+        feedbackEl.style.display = 'block';
+        feedbackEl.style.background = '#dcfce7';
+        feedbackEl.style.borderLeft = '3px solid #16a34a';
+        feedbackEl.textContent = '✅ ' + opt.feedback;
+      } else {
+        btn.style.borderColor = '#dc2626';
+        btn.style.background = '#fee2e2';
+        r.options.forEach((o, i) => {
+          if (o.correct) {
+            const correctBtn = optionsEl.children[i];
+            correctBtn.style.borderColor = '#16a34a';
+            correctBtn.style.background = '#dcfce7';
+          }
+        });
+        feedbackEl.style.display = 'block';
+        feedbackEl.style.background = '#fee2e2';
+        feedbackEl.style.borderLeft = '3px solid #dc2626';
+        feedbackEl.textContent = '❌ ' + opt.feedback;
+      }
+
+      answers.push({ round: r.tag, chosen: opt.text, correct: opt.correct });
+      nextBtn.disabled = false;
+      nextBtn.style.opacity = '1';
+    };
+    optionsEl.appendChild(btn);
+  });
+
+  card.appendChild(tag);
+  card.appendChild(scenario);
+  card.appendChild(optionsEl);
+  card.appendChild(feedbackEl);
+  card.appendChild(nextBtn);
+  quizArea.appendChild(card);
+}
+
+function showResult(){
+  quizArea.innerHTML = '';
+  renderProgress();
+  result.style.display = 'block';
+
+  const total = rounds.length;
+  document.getElementById('scoreText').textContent =
+    'Правильных ответов: ' + score + ' из ' + total;
+
+  const list = document.getElementById('resultList');
+  list.innerHTML = '';
+  answers.forEach(a => {
+    const li = document.createElement('li');
+    li.style.cssText = 'padding:8px 0; border-bottom:1px solid #e2e8f0; font-size:.9rem; line-height:1.4; color:#1e293b;';
+    li.textContent = (a.correct ? '✅ ' : '❌ ') + a.round + ' — ' + a.chosen;
+    list.appendChild(li);
+  });
+}
+
+function restart(){
+  current = 0;
+  score = 0;
+  answers = [];
+  result.style.display = 'none';
+  renderRound();
+}
+
+restartBtn.addEventListener('click', restart);
+
+renderRound();
+</script>
+</body>
+</html>
