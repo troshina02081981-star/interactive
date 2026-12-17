@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тренажер: регуляторная гильотина — 2027</title>
+<style>
+  :root{
+    --yellow:#f2c200; --dark:#1e1e1e; --muted:#6b6b6b;
+    --ok:#2e7d32; --err:#c62828; --line:#e6e6e0;
+  }
+  *{box-sizing:border-box;}
+  html,body{background:#fff;}
+  body{
+    margin:0;
+    font-family:"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--dark);
+    background:#fff;
+    touch-action:none;
+  }
+  .page{max-width:920px;margin:0 auto;padding:12px 14px 16px;}
+  h1{font-size:16px;line-height:1.2;margin:0 0 3px;}
+  .sub{font-size:11px;line-height:1.35;color:#666;margin:0 0 10px;}
+
+  .deck-wrap{
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:8px;
+    margin-bottom:10px;
+  }
+  .deck-wrap h3{
+    font-size:10px;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    margin:0 0 6px;
+    text-align:center;
+    color:var(--muted);
+  }
+  .deck{
+    position:relative;
+    height:110px;
+    max-width:340px;
+    margin:0 auto;
+  }
+  .deck .card{
+    position:absolute;
+    left:50%;
+    top:0;
+    width:100%;
+    max-width:320px;
+    transform:translateX(-50%);
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:8px 10px;
+    background:#fff;
+    cursor:grab;
+    font-size:11px;
+    line-height:1.35;
+    user-select:none;
+    box-shadow:0 4px 10px rgba(0,0,0,.08);
+  }
+  .deck .card .tag{
+    display:inline-block;
+    font-size:9px;
+    font-weight:800;
+    background:var(--yellow);
+    color:var(--dark);
+    padding:1px 5px;
+    border-radius:4px;
+    margin-bottom:3px;
+  }
+  .deck .card:not(.top){
+    visibility:hidden;
+    pointer-events:none;
+  }
+  .deck .card.top{
+    visibility:visible;
+    pointer-events:auto;
+  }
+
+  .zones{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+  }
+  @media (max-width:680px){.zones{grid-template-columns:1fr;}}
+  .zone{
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:8px;
+    display:flex;
+    flex-direction:column;
+    background:#fff;
+  }
+  .zone h3{font-size:10px;letter-spacing:.03em;text-transform:uppercase;margin:0 0 2px;}
+  .zone .hint{font-size:9.5px;color:var(--muted);margin:0 0 6px;line-height:1.25;}
+  .drop{
+    flex:1;
+    border:1px dashed #d9d9d0;
+    border-radius:8px;
+    padding:6px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    min-height:130px;
+  }
+  .drop.over{border-color:var(--yellow);background:#fffbe6;}
+  .drop .card{
+    border:1px solid var(--line);
+    border-radius:7px;
+    padding:6px 8px;
+    background:#fff;
+    font-size:10.5px;
+    line-height:1.3;
+  }
+  .drop .card .tag{
+    display:inline-block;
+    font-size:9px;
+    font-weight:800;
+    background:var(--yellow);
+    color:var(--dark);
+    padding:1px 5px;
+    border-radius:4px;
+    margin-bottom:3px;
+  }
+  .card.ok{border-color:var(--ok);background:#f3fbf3;}
+  .card.err{border-color:var(--err);background:#fff5f5;}
+
+  .dragging{
+    position:fixed !important;
+    z-index:9999 !important;
+    pointer-events:none !important;
+    box-shadow:0 12px 26px rgba(0,0,0,.18) !important;
+    transform:rotate(-1deg) scale(1.03) !important;
+    opacity:.95;
+  }
+
+  .actions{display:flex;gap:8px;justify-content:center;margin-top:10px;}
+  button{border:0;border-radius:9px;padding:8px 14px;font-size:11.5px;font-weight:700;cursor:pointer;}
+  .btn-check{background:var(--dark);color:#fff;}
+  .btn-check:hover{background:#333;}
+  .btn-reset{background:#eee;color:var(--dark);}
+  .btn-reset:hover{background:#e2e2e2;}
+
+  .result{margin-top:8px;font-size:11px;line-height:1.35;color:#333;min-height:16px;text-align:center;}
+  .result .ok{color:var(--ok);font-weight:700;}
+  .result .err{color:var(--err);font-weight:700;}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>Тренажер: что изменилось в 2026–2027</h1>
+  <p class="sub">Перетащите верхнюю карточку из стопки в подходящую зону. Двойной клик по карточке в зоне возвращает ее в стопку.</p>
+
+  <div class="deck-wrap">
+    <h3>Стопка карточек</h3>
+    <div class="deck" id="deck"></div>
+  </div>
+
+  <div class="zones">
+    <div class="zone">
+      <h3>Продлили в 2026</h3>
+      <p class="hint">Действие правил</p>
+      <div class="drop" data-drop="extended"></div>
+    </div>
+    <div class="zone">
+      <h3>Новые ФНП в 2026</h3>
+      <p class="hint">Вступили в силу</p>
+      <div class="drop" data-drop="new2026"></div>
+    </div>
+    <div class="zone">
+      <h3>Изменения 2027</h3>
+      <p class="hint">Новые правила и сроки</p>
+      <div class="drop" data-drop="change2027"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-check" id="check">Проверить</button>
+    <button class="btn-reset" id="reset">Сбросить</button>
+  </div>
+  <div class="result" id="result"></div>
+
+</div>
+
+<script>
+  const items = [
+    { id:"ng",   zone:"extended",  tag:"Нефтегаз",        text:"Приказ № 62: ФНП по ПХГ (№ 511), магистральным трубопроводам (№ 517), СПГ (№ 521)." },
+    { id:"vz",   zone:"extended",  tag:"Взрывчатые",      text:"Приказ № 10: ФНП по № 494." },
+    { id:"epb",  zone:"extended",  tag:"Экспертиза ПБ",   text:"Приказ № 64: правила по приказу № 420." },
+    { id:"nk",   zone:"extended",  tag:"НК и металл",     text:"Приказ № 257: неразрушающий контроль и контроль металла." },
+    { id:"pp",   zone:"extended",  tag:"Правительство",   text:"Постановление № 1372: отдельные требования, включая СУПБ (ПП № 1243)." },
+    { id:"gaz",  zone:"extended",  tag:"Газоопасные",     text:"Приказ № 528: правила газоопасных, огневых и ремонтных работ." },
+
+    { id:"rast", zone:"new2026",   tag:"Растительное сырье", text:"Приказ № 137: новые ФНП по растительному сырью." },
+    { id:"reestr",zone:"new2026",  tag:"Реестры ЭПБ",     text:"Приказы № 172 и № 184: порядки ведения реестров." },
+    { id:"boep", zone:"new2026",   tag:"Боеприпасы",      text:"Приказ № 197: ФНП по боеприпасам и спецхимии." },
+
+    { id:"hloro",zone:"change2027",tag:"ХОПО и хлор",     text:"Приказ № 357, № 271 и № 350: переходные сроки по ХОПО и хлору." },
+    { id:"svarka",zone:"change2027",tag:"Сварка на ОПО",  text:"Приказы № 412, № 409 и № 413: сварка на ОПО." },
+    { id:"ps",   zone:"change2027",tag:"ПС и ОРПД",      text:"Приказы № 461 и № 536: подъемные сооружения и оборудование под давлением." }
+  ];
+
+  const deck = document.getElementById('deck');
+  const result = document.getElementById('result');
+
+  function makeCard(item){
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.dataset.id = item.id;
+    el.dataset.zone = item.zone;
+    el.innerHTML = `<span class="tag">${item.tag}</span><br>${item.text}`;
+    return el;
+  }
+
+  function layoutDeck(){
+    const cards = Array.from(deck.querySelectorAll('.card'));
+    cards.forEach((c, i) => {
+      const isTop = (i === cards.length - 1);
+      c.classList.toggle('top', isTop);
+      c.style.zIndex = String(i + 1);
+    });
+  }
+
+  function render(){
+    deck.innerHTML = '';
+    document.querySelectorAll('.drop').forEach(d => d.innerHTML = '');
+    items.forEach(it => deck.appendChild(makeCard(it)));
+    layoutDeck();
+    result.textContent = '';
+  }
+
+  // Перетаскивание + двойной клик
+  let drag = null;
+
+  function startDrag(e, card, fromDrop){
+    e.preventDefault();
+    const rect = card.getBoundingClientRect();
+    const ghost = card.cloneNode(true);
+    ghost.classList.remove('top');
+    ghost.classList.add('dragging');
+    ghost.style.width = rect.width + 'px';
+    ghost.style.height = rect.height + 'px';
+    ghost.style.left = rect.left + 'px';
+    ghost.style.top = rect.top + 'px';
+    document.body.appendChild(ghost);
+
+    drag = {
+      card,
+      ghost,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      fromDrop,
+      itemId: card.dataset.id,
+      moved: false
+    };
+    card.style.opacity = '0';
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  }
+
+  function onMove(e){
+    if(!drag) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if(Math.abs(dx) > 4 || Math.abs(dy) > 4) drag.moved = true;
+
+    drag.ghost.style.left = (e.clientX - drag.offsetX) + 'px';
+    drag.ghost.style.top  = (e.clientY - drag.offsetY) + 'px';
+
+    document.querySelectorAll('.drop').forEach(d => d.classList.remove('over'));
+    const drop = dropAt(e.clientX, e.clientY);
+    if(drop) drop.classList.add('over');
+  }
+
+  function onUp(e){
+    if(!drag) return;
+    const d = drag;
+    drag = null;
+
+    d.ghost.remove();
+    d.card.style.opacity = '';
+    document.querySelectorAll('.drop').forEach(x => x.classList.remove('over'));
+
+    // Если карточка была в зоне и почти не двигалась — считаем это кликом
+    if(d.fromDrop && !d.moved){
+      handleDropClick(d.card, e);
+      return;
+    }
+
+    // Иначе — перетаскивание
+    const drop = dropAt(e.clientX, e.clientY);
+    if(drop){
+      const item = items.find(x => x.id === d.itemId);
+      const clone = makeCard(item);
+      clone.classList.remove('top');
+      drop.appendChild(clone);
+      d.card.remove();
+      layoutDeck();
+    } else if(d.fromDrop){
+      // Вернули в исходную зону — ничего не меняем
+    }
+
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+  }
+
+  // Двойной клик по карточке в зоне — вернуть в стопку
+  function handleDropClick(card, e){
+    const now = Date.now();
+    const last = Number(card.dataset.lastClick || 0);
+    if(now - last < 350){
+      // двойной клик
+      const item = items.find(x => x.id === card.dataset.id);
+      card.remove();
+      deck.appendChild(makeCard(item));
+      layoutDeck();
+      card.dataset.lastClick = 0;
+    } else {
+      card.dataset.lastClick = String(now);
+    }
+  }
+
+  function dropAt(x, y){
+    let found = null;
+    document.querySelectorAll('.drop').forEach(d => {
+      const r = d.getBoundingClientRect();
+      if(x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) found = d;
+    });
+    return found;
+  }
+
+  // Старт из стопки
+  deck.addEventListener('pointerdown', e => {
+    const card = e.target.closest('.card');
+    if(!card || !card.classList.contains('top')) return;
+    startDrag(e, card, false);
+  });
+
+  // Старт из зоны
+  document.querySelectorAll('.drop').forEach(drop => {
+    drop.addEventListener('pointerdown', e => {
+      const card = e.target.closest('.card');
+      if(!card) return;
+      startDrag(e, card, true);
+    });
+  });
+
+  document.getElementById('check').addEventListener('click', () => {
+    let correct = 0, total = items.length;
+    const placed = document.querySelectorAll('.drop .card');
+    placed.forEach(card => {
+      card.classList.remove('ok','err');
+      const userZone = card.closest('.drop').dataset.drop;
+      const rightZone = card.dataset.zone;
+      if(userZone === rightZone){
+        card.classList.add('ok');
+        correct++;
+      } else {
+        card.classList.add('err');
+      }
+    });
+
+    const left = deck.querySelectorAll('.card').length;
+    if(left > 0){
+      result.innerHTML = `Разложено ${total - left} из ${total}. В стопке еще есть карточки.`;
+      return;
+    }
+
+    if(correct === total){
+      result.innerHTML = `<span class="ok">Верно: ${correct} из ${total}.</span>`;
+    } else {
+      result.innerHTML = `<span class="ok">Верно: ${correct} из ${total}.</span> <span class="err">Ошибочные подсвечены красным.</span>`;
+    }
+  });
+
+  document.getElementById('reset').addEventListener('click', render);
+  render();
+</script>
+</body>
+</html>
