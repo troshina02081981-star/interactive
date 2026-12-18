@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ФНП: что продлили, что ввели, что изменится</title>
+<style>
+  body{margin:0;padding:20px 16px 32px;font:14px/1.4 Arial,sans-serif;background:#fff;color:#1c2430}
+  .wrap{max-width:760px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:#6b7785;margin:0 0 14px;font-size:13px}
+
+  .filters{margin-bottom:14px}
+  .filters button{
+    font:12px Arial,sans-serif;padding:5px 10px;border-radius:999px;
+    border:1px solid #e3e8ed;background:#fff;cursor:pointer;color:#1c2430;margin-right:6px;
+  }
+  .filters button.active{background:#1c2430;color:#fff;border-color:#1c2430}
+
+  .year{
+    font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+    color:#6b7785;cursor:pointer;user-select:none;
+    padding:9px 10px;border:1px solid #e3e8ed;border-radius:8px;
+    margin-bottom:6px;background:#fff;
+  }
+  .year:hover{border-color:#c5ced6}
+  .year .arrow{float:right;font-size:13px}
+  .year.open .arrow{display:inline-block;transform:rotate(90deg)}
+
+  .group{display:none;margin:0 0 10px}
+  .group.open{display:block}
+
+  .item{
+    border:1px solid #e3e8ed;border-left:3px solid #9aa7b4;
+    border-radius:7px;margin-bottom:5px;background:#fff;
+  }
+  .item.keep{border-left-color:#2e7d32}
+  .item.new{border-left-color:#1565c0}
+  .item.next{border-left-color:#e65100}
+
+  .head{cursor:pointer;padding:8px 10px;font-size:13px}
+  .head .t{font-weight:600}
+  .head .m{color:#6b7785;font-size:11px;margin-top:1px}
+  .head .plus{float:right;color:#6b7785;font-size:15px;line-height:1}
+  .item.open .head .plus{display:none}
+  .item .head .minus{display:none;float:right;color:#6b7785;font-size:15px;line-height:1}
+  .item.open .head .minus{display:block}
+
+  .badge{
+    display:inline-block;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+    padding:2px 5px;border-radius:4px;margin-right:6px;
+  }
+  .badge.keep{background:#e8f5e9;color:#2e7d32}
+  .badge.new{background:#e3f2fd;color:#1565c0}
+  .badge.next{background:#fff3e0;color:#e65100}
+
+  .body{display:none;padding:0 10px 9px;font-size:12px;color:#33404f}
+  .item.open .body{display:block}
+  .body p{margin:0 0 5px}
+  .body .tag{
+    display:inline-block;font-size:10px;padding:2px 5px;border-radius:4px;
+    background:#f2f5f7;color:#6b7785;margin-right:4px;
+  }
+
+  .hidden{display:none}
+  .note{margin-top:14px;font-size:11px;color:#6b7785}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ФНП: что продлили, что ввели, что изменится</h1>
+  <p class="sub">Нажмите на год — раскроется подборка. Внутри можно открыть отдельную карточку.</p>
+
+  <div class="filters" id="filters">
+    <button type="button" data-f="all" class="active">Все</button>
+    <button type="button" data-f="keep">Продлили 2026</button>
+    <button type="button" data-f="new">Вступило 2026</button>
+    <button type="button" data-f="next">Изменится 2027</button>
+  </div>
+
+  <div id="timeline">
+
+    <div class="year" id="y1">2026 · продления <span class="arrow">▸</span></div>
+    <div class="group" id="g1">
+
+      <div class="item keep" data-type="keep">
+        <div class="head">
+          <span class="badge keep">Продлено</span>
+          <span class="t">Нефтегаз: ПХГ, магистральные трубопроводы, СПГ</span>
+          <span class="m">Приказ № 62 от 03.03.2026</span>
+          <span class="plus">+</span><span class="minus">–</span>
+        </div>
+        <div class="body">
+          <p>ФНП по ПХГ (№ 511), магистральным трубопроводам (№ 517) и объектам СПГ (№ 521) — до 1 сентября 2032 года.</p>
+          <span class="tag">№ 511</span><span class="tag">№ 517</span><span class="tag">№ 521</span>
+        </div>
+      </div>
+
+      <div class="item keep" data-type="keep">
+        <div class="head">
+          <span class="badge keep">Продлено</span>
+          <span class="t">Взрывчатые материалы</span>
+          <span class="m">Приказ № 10 от 15.01.2026</span>
+          <span class="plus">+</span><span class="minus">–</span>
+        </div>
+        <div class="body"><p>ФНП по взрывчатым материалам (№ 494) — до 1 сентября 2032 года.</p></div>
+      </div>
+
+      <div class="item keep" data-type="keep">
+        <div class="head">
+          <span class="badge keep">Продлено</span>
+          <span class="t">Экспертиза промышленной безопасности</span>
+          <span class="m">Приказ № 64 от 04.03.2026</span>
+          <span class="plus">+</span><span class="minus">–</span>
+        </div>
+        <div class="body"><p>Правила по экспертизе ПБ (Приказ № 420) — до 1 сентября 2032 года.</p></div>
+      </div>
+
+      <div class="item keep" data-type="keep">
+        <div class="head">
+          <span class="badge keep">Продлено</span>
+          <span class="t">Неразрушающий контроль и контроль металла</span>
+          <span class="m">Приказ № 257 от 24.07.2026</span>
+          <span class="plus">+</span><span class="minus">–</span>
+        </div>
+        <div class="body"><p>Продление сроков действия по направлению неразрушающего контроля и контроля металла.</p></div>
+      </div>
+
+      <div class="item keep" data-type="keep">
+        <div class="head">
+          <span class="badge keep">Продлено</span>
+          <span class="t">Связанные акты Правительства</span>
+          <span class="m">Постановление № 1372 от 17.10.2026</span>
+          <span class="plus">+</span><span class="minus">–</span>
+        </div>
+        <div class="body"><p>Продлены сроки отдельных требований, включая документационное обеспечение СУПБ (ПП № 1243).</p></div>
+      </div>
+
+      <div class="item keep" data-type="keep">
+        <div class="head">
+          <span class="badge keep">Продлено + изменено</span>
+          <span class="t">Газоопасные, огневые и ремонтные работы</span>
+          <span class="m">Приказ № 528 от 15.12.2020</span>
+          <span class="plus">+</span><span class="minus">–</span>
+        </div>
+        <div class="body"><p>Правила безопасного ведения газоопасных, огневых и ремонтных работ продлены до 1 сентября 2032 года. В 2026 году в них внесены изменения.</p></div>
+      </div>
+
+    </div>
+
+    <div class="year" id="y2">2026 · вступило в силу <span class="arrow">▸</span></div>
+    <div class="group" id="g2">
+
+      <div class="item new" data-type="new">
+        <div class="head">
+          <span class="badge new">Новое</span>
+          <span class="t">Растительное сырье</span>
+          <span class="m">Приказ № 137 от 23.04.2026 · с 01.09.2026</span>
+          <span class="plus">+</span><span class="minus">–</span>
+        </div>
+        <div class="body"><p>Новые ФНП по растительному сырью. Действуют с 1 сентября 2026 года.</p></div>
+      </div>
+
+      <div class="item new" data-type="new">
+        <div class="head">
+          <span class="badge new">Новое</span>
+          <span class="t">Реестры ЭПБ и деклараций ПБ</span>
+          <span class="m">Приказы № 172 и № 184 · в том числе с 01.09.2026</span>
+          <span class="plus">+</span><span class="minus">–</span>
+        </div>
+        <div class="body"><p>Новые порядки ведения реестров заключений экспертизы ПБ и деклараций промышленной безопасности.</p></div>
+      </div>
+
+      <div class="item new" data-type="new">
+        <div class="head">
+          <span class="badge new">Новое</span>
+          <span class="t">Боеприпасы и спецхимия</span>
+          <span class="m">Приказ № 197 от 05.06.2026 · с 30.12.2026</span>
+          <span class="plus">+</span><span class="minus">–</span>
+        </div>
+        <div class="body"><p>Новые ФНП по боеприпасам и спецхимии. Вступают в силу 30 декабря 2026 года.</p></div>
+      </div>
+
+    </div>
+
+    <div class="year" id="y3">2027 · изменения <span class="arrow">▸</span></div>
+    <div class="group" id="g3">
+
+      <div class="item next" data-type="next">
+        <div class="head">
+          <span class="badge next">Риск</span>
+          <span class="t">1 января 2027 — зона риска по непродленным актам</span>
+          <span class="m">сверяйте публикации на дату проверки</span>
+          <span class="plus">+</span><span class="minus">–</span>
+        </div>
+        <div class="body">
+          <p>Если по документу не вышло продление или замена, формально вы упираетесь в предельный срок из текста приказа или постановления.</p>
+          <p>По ряду направлений — ФНП ОРПД № 536, ХОПО № 500, производственный контроль ПП № 2168 — продления и правки выходили волнами.</p>
+        </div>
+      </div>
+
+      <div class="item next" data-type="next">
+        <div class="head">
+          <span class="badge next">С 01.03.2027</span>
+          <span class="t">ХОПО: новые правила</span>
+          <span class="m">Приказ № 271 от 05.08.2026 · до 01.03.2033</span>
+          <span class="plus">+</span><span class="minus">–</span>
+        </div>
+        <div class="body">
+          <p>Новые правила по ХОПО — с 1 марта 2027 года, действуют до 1 марта 2033 года.</p>
+          <p>Прежние ФНП № 500 продлены Приказом № 357 от 07.10.2026 — до 28 февраля 2027 года.</p>
+        </div>
+      </div>
+
+      <div class="item next" data-type="next">
+        <div class="head">
+          <span class="badge next">С 01.03.2027</span>
+          <span class="t">Работы с хлором</span>
+          <span class="m">Приказ № 350 от 30.09.2026</span>
+          <span class="plus">+</span><span class="minus">–</span>
+        </div>
+        <div class="body"><p>Новые правила безопасности для работы с хлором — с 1 марта 2027 года.</p></div>
+      </div>
+
+      <div class="item next" data-type="next">
+        <div class="head">
+          <span class="badge next">С 01.03.2027</span>
+          <span class="t">Сварка на ОПО — крупнейшая реформа</span>
+          <span class="m">на базе № 94-ФЗ</span>
+          <span class="plus">+</span><span class="minus">–</span>
+        </div>
+        <div class="body">
+          <p>Восемь новых ФНП по сварочным работам, правила проверки готовности организаций, ИП и работников и порядок ведения реестров.</p>
+          <p>Модель меняется: вместо прежней — проверка готовности через СРО и реестры, а для специалистов — НОК.</p>
+        </div>
+      </div>
+
+      <div class="item next" data-type="next">
+        <div class="head">
+          <span class="badge next">В работе</span>
+          <span class="t">Подъемные сооружения (№ 461) и оборудование под давлением (№ 536)</span>
+          <span class="m">ориентир — 1 марта 2027 года</span>
+          <span class="plus">+</span><span class="minus">–</span>
+        </div>
+        <div class="body">
+          <p>По № 461 готовились содержательные правки с ориентиром на 1 марта 2027 года — пересмотр перечней и критериев.</p>
+          <p>По ОРПД (№ 536) в повестке фигурировали поправки о продлении срока действия.</p>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <p class="note">Материал носит справочный характер. Перед проверкой сверяйте актуальные публикации: продления и правки выходили волнами.</p>
+</div>
+
+<script>
+(function(){
+  var years = [document.getElementById('y1'), document.getElementById('y2'), document.getElementById('y3')];
+  var groups = [document.getElementById('g1'), document.getElementById('g2'), document.getElementById('g3')];
+
+  function toggleYear(i){
+    var g = groups[i];
+    var y = years[i];
+    if(!g || !y) return;
+    if(g.className.indexOf('open') === -1){
+      g.className += ' open';
+      y.className += ' open';
+    } else {
+      g.className = g.className.replace(/\s*open/g, '');
+      y.className = y.className.replace(/\s*open/g, '');
+    }
+  }
+
+  for(var i=0;i<years.length;i++){
+    (function(idx){
+      years[idx].onclick = function(){ toggleYear(idx); };
+    })(i);
+  }
+
+  var items = document.querySelectorAll('.item');
+  for(var j=0;j<items.length;j++){
+    (function(el){
+      var head = el.querySelector('.head');
+      if(head){
+        head.onclick = function(){
+          if(el.className.indexOf('open') === -1){
+            el.className += ' open';
+          } else {
+            el.className = el.className.replace(/\s*open/g, '');
+          }
+        };
+      }
+    })(items[j]);
+  }
+
+  var buttons = document.getElementById('filters').getElementsByTagName('button');
+  for(var k=0;k<buttons.length;k++){
+    (function(btn){
+      btn.onclick = function(){
+        for(var m=0;m<buttons.length;m++){
+          buttons[m].className = buttons[m].className.replace(/\s*active/g, '');
+        }
+        btn.className += ' active';
+
+        var f = btn.getAttribute('data-f');
+
+        for(var n=0;n<items.length;n++){
+          var it = items[n];
+          var type = it.getAttribute('data-type');
+          var show = (f === 'all' || type === f);
+          if(show){
+            it.className = it.className.replace(/\s*hidden/g, '');
+          } else {
+            if(it.className.indexOf('hidden') === -1) it.className += ' hidden';
+            it.className = it.className.replace(/\s*open/g, '');
+          }
+        }
+
+        for(var p=0;p<groups.length;p++){
+          var g = groups[p];
+          var its = g.querySelectorAll('.item');
+          var vis = false;
+          for(var q=0;q<its.length;q++){
+            if(its[q].className.indexOf('hidden') === -1) vis = true;
+          }
+          if(vis){
+            years[p].className = years[p].className.replace(/\s*hidden/g, '');
+          } else {
+            if(years[p].className.indexOf('hidden') === -1) years[p].className += ' hidden';
+            g.className = g.className.replace(/\s*open/g, '');
+            years[p].className = years[p].className.replace(/\s*open/g, '');
+          }
+        }
+      };
+    })(buttons[k]);
+  }
+})();
+</script>
+</body>
+</html>
