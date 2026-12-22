@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тренажер ЭПБ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #2c3e50; padding: 12px; }
+  h1 { text-align: center; font-size: 1.1rem; margin-bottom: 2px; color: #34495e; font-weight: 600; }
+  .sub { text-align: center; color: #95a5a6; font-size: .75rem; margin-bottom: 10px; }
+
+  /* Стопка сверху — аккуратная колода, с запасом под слои */
+  .deck-row { display: flex; justify-content: center; margin-bottom: 24px; }
+  .deck-wrap { position: relative; width: 280px; min-height: 86px; padding: 0 12px 12px 0; }
+  .deck-layer {
+    position: absolute; left: 0; right: 12px; top: 0; bottom: 12px; background: #fbfcfd;
+    border-radius: 10px; border: 1.5px solid #dbe4ec;
+  }
+  .deck-layer.l1 { transform: translate(4px, 4px); z-index: 1; }
+  .deck-layer.l2 { transform: translate(8px, 8px); z-index: 0; border-color: #e8eef3; }
+  .deck-layer.l3 { transform: translate(12px, 12px); z-index: -1; border-color: #f0f4f7; }
+  .top-card {
+    position: relative; z-index: 2; width: 100%; min-height: 86px; background: #fff;
+    border-radius: 10px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(44,62,80,.08);
+    border: 1.5px solid #a8c4dc; font-size: .85rem; line-height: 1.35;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    cursor: pointer; transition: transform .15s, box-shadow .15s;
+  }
+  .top-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(44,62,80,.12); }
+  .top-card .tag { position:absolute; top:5px; left:8px; font-size:.55rem; text-transform:uppercase; color:#b0bec5; letter-spacing:.3px; }
+  .count {
+    position: absolute; top: -7px; right: 5px; background: #e8a0a0; color: #fff;
+    width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; font-weight: 700; font-size: .7rem; z-index: 10;
+    box-shadow: 0 1px 3px rgba(0,0,0,.15);
+  }
+  .empty-deck { color: #95a5a6; font-size: .8rem; text-align: center; }
+
+  .controls { display:flex; gap:6px; justify-content:center; margin-bottom:10px; flex-wrap:wrap; }
+  button { padding:6px 12px; border-radius:7px; border:none; font-size:.78rem; font-weight:600; cursor:pointer; font-family:inherit; transition:transform .12s; }
+  button:hover { transform:translateY(-1px); }
+  .btn-check { background:#8fb8d8; color:#fff; }
+  .btn-reset { background:#e8ecef; color:#5d6d7e; }
+
+  /* Два квадрата */
+  .zones { display: flex; gap: 12px; max-width: 760px; margin: 0 auto; flex-wrap: wrap; justify-content: center; }
+  .zone {
+    flex: 1; min-width: 220px; min-height: 180px; border-radius: 10px; padding: 8px;
+    display: flex; flex-direction: column; border: 2px dashed #d5dde3; background: #fff;
+    transition: background .15s, border-color .15s;
+  }
+  .zone.drag { border-color:#8fb8d8; background:#f2f7fb; }
+  .zone-title { font-weight:600; font-size:.82rem; text-align:center; padding:5px; border-radius:6px; margin-bottom:7px; color:#fff; }
+  .zone-yes .zone-title { background:#8fbf9f; }
+  .zone-no .zone-title { background:#d99a9a; }
+  .zone-cards { flex:1; display:flex; flex-direction:column; gap:5px; overflow-y:auto; max-height:260px; }
+  .card {
+    background:#fff; border-radius:6px; padding:7px 9px; font-size:.76rem; line-height:1.3;
+    border:1px solid #e4e9ed; border-left:3px solid #a8c4dc; cursor:pointer; position:relative;
+    transition: background .15s;
+  }
+  .card:hover { background:#f7fafc; }
+  .card.correct { border-left-color:#8fbf9f; background:#f3faf5; }
+  .card.wrong { border-left-color:#d99a9a; background:#fdf5f5; }
+  .card .mark { position:absolute; top:5px; right:6px; font-weight:700; font-size:.85rem; }
+  .card.correct .mark { color:#6aa37d; }
+  .card.wrong .mark { color:#c97a7a; }
+  .card .reason { display:none; margin-top:4px; font-size:.68rem; color:#7f8c8d; font-style:italic; }
+  .card.revealed .reason { display:block; }
+
+  .result { text-align:center; margin-top:10px; font-size:.85rem; font-weight:600; min-height:20px; }
+  .result.good { color:#6aa37d; } .result.mid { color:#c9a86a; } .result.bad { color:#c97a7a; }
+  .hint { text-align:center; color:#b0bec5; font-size:.7rem; margin-top:6px; }
+  @media (max-width:560px) { .zones { flex-direction:column; } }
+</style>
+</head>
+<body>
+<h1>Тренажер: «Нужно ЭПБ / Не нужно ЭПБ»</h1>
+<p class="sub">Верхняя карточка видна сразу. Нажмите на квадрат — карточка уйдет туда, следующая появится автоматически.</p>
+
+<div class="deck-row">
+  <div class="deck-wrap">
+    <div class="deck-layer l3"></div>
+    <div class="deck-layer l2"></div>
+    <div class="deck-layer l1"></div>
+    <div class="count" id="count">0</div>
+    <div class="top-card" id="topCard"><span class="tag">Карточка</span><div id="topText"></div></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn-check" id="btnCheck">Проверить</button>
+  <button class="btn-reset" id="btnReset">Заново</button>
+</div>
+
+<div class="zones">
+  <div class="zone zone-yes" id="zoneYes" data-zone="yes">
+    <div class="zone-title">✅ Нужно ЭПБ</div>
+    <div class="zone-cards" id="zoneYesCards"></div>
+  </div>
+  <div class="zone zone-no" id="zoneNo" data-zone="no">
+    <div class="zone-title">❌ Не нужно ЭПБ</div>
+    <div class="zone-cards" id="zoneNoCards"></div>
+  </div>
+</div>
+
+<div class="result" id="result"></div>
+<p class="hint">После проверки нажмите на карточку в квадрате — пояснение.</p>
+
+<script>
+const CARDS = [
+  { t:"Сосуд под давлением, 12 лет. Срок службы в паспорте не указан.", a:"yes", r:"Нет данных о сроке + фактически >10 лет — ЭПБ обязательна (ст. 7 116-ФЗ)." },
+  { t:"Насос, 2 года. Срок службы по паспорту 15 лет.", a:"no", r:"Срок не истек, циклы не превышены, конструкция не менялась — оснований нет." },
+  { t:"Трубопровод: срок службы по паспорту истек 3 месяца назад.", a:"yes", r:"Истек срок службы — ЭПБ до продолжения эксплуатации (ст. 7 116-ФЗ)." },
+  { t:"Компрессор после восстановительного ремонта с изменением конструкции.", a:"yes", r:"Изменение конструкции / восстановительный ремонт — основание для ЭПБ." },
+  { t:"Резервуар, 5 лет. Срок службы по паспорту 20 лет. Паспорт есть.", a:"no", r:"Срок не истек, документация в порядке — ЭПБ не требуется." },
+  { t:"Кран мостовой: паспорт утерян, эксплуатируется 11 лет.", a:"yes", r:"Документов нет + фактически >10 лет — ЭПБ обязательна." },
+  { t:"Емкость: срок истек, но предыдущее заключение ЭПБ продлило его на 5 лет.", a:"no", r:"Действующее заключение с продленным сроком — новая ЭПБ не нужна до его окончания." },
+  { t:"Теплообменник: срок в паспорте не указан, эксплуатируется 8 лет.", a:"no", r:"Правило «10 лет» еще не сработало. Поставьте на контроль — через 2 года ЭПБ." },
+  { t:"Баллон: превышено количество циклов нагрузки.", a:"yes", r:"Превышение циклов нагрузки — прямое основание для ЭПБ (ст. 7 116-ФЗ)." },
+  { t:"Вентилятор: срок службы 10 лет, эксплуатируется 4 года.", a:"no", r:"Срок не истек, документация в порядке — ЭПБ не требуется." },
+  { t:"Сосуд после аварии. Ремонт проведен, конструкция не менялась.", a:"yes", r:"Восстановительный ремонт после аварии — основание для ЭПБ." },
+  { t:"Насос: срок службы истек вчера. Эксплуатация продолжается.", a:"yes", r:"Срок истек — эксплуатация без ЭПБ недопустима." },
+  { t:"Запорная арматура: срок 15 лет, эксплуатируется 14 лет. Документы в порядке.", a:"no", r:"Срок еще не истек. «Желтая зона» — планируйте ЭПБ заранее." },
+  { t:"Кран: срок в паспорте не указан, эксплуатируется 12 лет.", a:"yes", r:"Нет данных о сроке + фактически >10 лет — ЭПБ обязательна." },
+  { t:"Ресивер: срок 20 лет, эксплуатируется 19 лет. Документы без противоречий.", a:"no", r:"Срок не истек. До истечения год — пора планировать ЭПБ." },
+  { t:"Трубопровод: срок в паспорте не указан, эксплуатируется ровно 10 лет.", a:"yes", r:"Фактический срок достиг 10 лет при отсутствии данных — ЭПБ обязательна." }
+];
+
+let deck=[], placed=[], checked=false;
+const $=id=>document.getElementById(id);
+const countEl=$('count'), topCard=$('topCard'), zoneYes=$('zoneYes'), zoneNo=$('zoneNo'),
+      zY=$('zoneYesCards'), zN=$('zoneNoCards'), btnCheck=$('btnCheck'), btnReset=$('btnReset'), resultEl=$('result');
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function init(){
+  deck=shuffle(CARDS); placed=[]; checked=false;
+  resultEl.textContent=''; resultEl.className='result';
+  zY.innerHTML=''; zN.innerHTML=''; renderTop();
+}
+function renderTop(){
+  countEl.textContent=deck.length;
+  if(!deck.length){
+    topCard.innerHTML='<div class="empty-deck">Стопка пуста — нажмите «Проверить»</div>';
+    topCard.style.cursor='default'; topCard.style.borderStyle='dashed'; topCard.style.borderColor='#d5dde3';
+    return;
+  }
+  topCard.innerHTML=`<span class="tag">Карточка</span><div>${deck[deck.length-1].t}</div>`;
+  topCard.style.cursor='pointer'; topCard.style.borderStyle='solid'; topCard.style.borderColor='#a8c4dc';
+}
+function place(z){
+  if(checked || !deck.length) return;
+  const card=deck.pop(); placed.push({card, zone:z});
+  render(); renderTop();
+}
+function render(){
+  zY.innerHTML=''; zN.innerHTML='';
+  placed.forEach(p=>{
+    const el=document.createElement('div'); el.className='card';
+    el.innerHTML=`<span class="mark"></span>${p.card.t}<div class="reason">${p.card.r}</div>`;
+    el.onclick=()=>{ if(checked) el.classList.toggle('revealed'); };
+    (p.zone==='yes'?zY:zN).appendChild(el);
+  });
+}
+function check(){
+  if(checked) return;
+  if(deck.length){ resultEl.textContent='В стопке еще есть карточки — разложите их.'; resultEl.className='result mid'; return; }
+  checked=true; let correct=0;
+  const yP=placed.filter(p=>p.zone==='yes'), nP=placed.filter(p=>p.zone==='no');
+  [...zY.children].forEach((el,i)=>{ const p=yP[i]; if(p.card.a==='yes'){el.classList.add('correct');el.querySelector('.mark').textContent='✓';correct++;} else{el.classList.add('wrong');el.querySelector('.mark').textContent='✗';} });
+  [...zN.children].forEach((el,i)=>{ const p=nP[i]; if(p.card.a==='no'){el.classList.add('correct');el.querySelector('.mark').textContent='✓';correct++;} else{el.classList.add('wrong');el.querySelector('.mark').textContent='✗';} });
+  const pct=Math.round(correct/placed.length*100);
+  resultEl.textContent=`Правильно: ${correct} из ${placed.length} (${pct}%). Нажмите на карточку — пояснение.`;
+  resultEl.className='result '+(pct>=85?'good':pct>=60?'mid':'bad');
+}
+
+[zoneYes,zoneNo].forEach(z=>{
+  z.ondragover=e=>{e.preventDefault();z.classList.add('drag');};
+  z.ondragleave=()=>z.classList.remove('drag');
+  z.ondrop=e=>{e.preventDefault();z.classList.remove('drag');place(z.dataset.zone);};
+  z.onclick=()=>{ if(!checked && deck.length) place(z.dataset.zone); };
+});
+topCard.draggable=true;
+topCard.ondragstart=e=>{ e.dataTransfer.setData('text','card'); };
+btnCheck.onclick=check; btnReset.onclick=init;
+init();
+</script>
+</body>
+</html>
