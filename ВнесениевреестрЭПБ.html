@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Госуслуги: подача заключения ЭПБ на ТУ — тренажер</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #1c2b3a; padding: 12px; }
+  h1 { text-align: center; font-size: .98rem; color: #1f3b66; font-weight: 700; margin-bottom: 2px; }
+  .sub { text-align: center; color: #7b8794; font-size: .72rem; margin-bottom: 10px; }
+  .stage { max-width: 640px; margin: 0 auto; }
+
+  .topbar {
+    background: #fff; color: #1c2b3a; border: 1.5px solid #dbe4ec; border-bottom: none;
+    border-radius: 12px 12px 0 0; padding: 8px 14px; font-size: .76rem; font-weight: 600;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .topbar .search {
+    background: #f4f7fb; color: #6b7a8c; border: 1px solid #dbe4ec; border-radius: 7px;
+    padding: 4px 9px; font-size: .68rem; font-weight: 400; flex: 1; text-align: right;
+  }
+  .doc-btn {
+    background: #fff; color: #0d4cd3; border: 1.5px solid #0d4cd3; border-radius: 7px;
+    padding: 6px 12px; font-size: .72rem; font-weight: 700; cursor: pointer;
+    font-family: inherit; white-space: nowrap;
+  }
+  .doc-btn:hover { background: #eef4ff; }
+
+  .screen {
+    background: #fff; border: 1.5px solid #dbe4ec; border-radius: 0 0 12px 12px;
+    padding: 14px 16px; min-height: 300px;
+  }
+  .screen h2 { font-size: .95rem; color: #1c2b3a; margin-bottom: 6px; }
+  .screen p { font-size: .78rem; color: #5b6b7c; line-height: 1.4; margin-bottom: 8px; }
+  .screen .small { font-size: .7rem; color: #8a99a8; }
+
+  .steps { display: flex; gap: 3px; margin-bottom: 8px; }
+  .step-dot { flex: 1; height: 5px; border-radius: 3px; background: #e2e8f0; }
+  .step-dot.done { background: #2f9e5b; }
+  .step-dot.fail { background: #d05a5a; }
+  .step-dot.cur { background: #0d4cd3; }
+
+  .option-card {
+    border: 1px solid #e2e8f0; border-radius: 9px; padding: 9px 11px;
+    margin-bottom: 6px; cursor: pointer; font-size: .78rem; line-height: 1.35;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    transition: all .15s; background: #fff;
+  }
+  .option-card:hover { border-color: #0d4cd3; background: #f7faff; }
+  .option-card.correct { border-color: #2f9e5b; background: #f0faf3; }
+  .option-card.wrong { border-color: #d05a5a; background: #fdf3f3; }
+  .option-card .arrow { color: #0d4cd3; font-weight: 700; }
+  .option-card:disabled { cursor: default; opacity: .8; }
+
+  .data-card {
+    background: #f9fbfd; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
+    border: 1px solid #e6ecf2;
+  }
+  .data-card .lbl { font-size: .64rem; color: #8a99a8; }
+  .data-card .val { font-size: .82rem; font-weight: 600; color: #1c2b3a; word-break: break-word; margin-bottom: 5px; }
+
+  .field-label { font-size: .7rem; color: #5b6b7c; margin-bottom: 3px; display: block; }
+  .field-input {
+    width: 100%; background: #f7f9fc; border: 1px solid #d9e2ec; border-radius: 7px;
+    padding: 8px 10px; font-size: .78rem; color: #1c2b3a; font-family: inherit;
+  }
+  .field-input:focus { outline: none; border-color: #0d4cd3; background: #fff; }
+  .field-hint { font-size: .64rem; color: #8a99a8; margin-top: 3px; }
+  .field-error { color: #c0392b; font-size: .7rem; margin-top: 4px; }
+
+  .btn-blue {
+    display: block; margin: 10px auto 0; background: #0d4cd3; color: #fff;
+    border: none; border-radius: 8px; padding: 9px 22px; font-size: .8rem;
+    font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .btn-blue:hover { background: #0b3fb0; }
+  .btn-blue:disabled { background: #a9b8cc; cursor: default; }
+
+  .file-row {
+    display: flex; align-items: center; gap: 8px; padding: 7px 9px;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 6px;
+    font-size: .74rem;
+  }
+  .pdf-badge { background: #e8642c; color: #fff; font-size: .58rem; font-weight: 700; padding: 2px 5px; border-radius: 4px; }
+  .file-actions { margin-left: auto; color: #0d4cd3; font-size: .68rem; cursor: pointer; }
+
+  .note-blue {
+    background: #f0f6ff; border-left: 4px solid #0d4cd3; border-radius: 6px;
+    padding: 9px 11px; font-size: .72rem; color: #2c4460; margin: 7px 0;
+  }
+
+  .feedback {
+    border-radius: 9px; padding: 9px 11px; font-size: .74rem; line-height: 1.4;
+    margin-top: 8px; display: none;
+  }
+  .feedback.visible { display: block; }
+  .feedback.good { background: #f0faf3; border: 1px solid #bfe3cc; color: #256b42; }
+  .feedback.bad { background: #fdf3f3; border: 1px solid #e6c0c0; color: #8a3d3d; }
+
+  .btn-reset {
+    display: none; margin: 10px auto 0; background: #f0f2f5; color: #5d6d7e;
+    border: 1px solid #dbe4ec; border-radius: 8px; padding: 8px 18px; font-size: .78rem;
+    font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .btn-reset.visible { display: block; }
+  .hint { text-align: center; color: #8a99a8; font-size: .66rem; margin-top: 8px; }
+  .badge-step { display: inline-block; background: #0d4cd3; color: #fff; border-radius: 4px; padding: 1px 6px; font-size: .6rem; margin-bottom: 5px; }
+
+  /* Модальное окно с заключением */
+  .modal-back {
+    position: fixed; inset: 0; background: rgba(10,25,50,.55); display: none;
+    align-items: center; justify-content: center; padding: 14px; z-index: 100;
+  }
+  .modal-back.visible { display: flex; }
+  .modal {
+    background: #fff; border-radius: 12px; max-width: 560px; width: 100%;
+    max-height: 88vh; overflow-y: auto; padding: 18px 20px; position: relative;
+    box-shadow: 0 10px 40px rgba(0,0,0,.3);
+  }
+  .modal h3 { font-size: .95rem; color: #1c2b3a; margin-bottom: 4px; }
+  .modal .doc-type { font-size: .68rem; color: #8a99a8; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 10px; }
+  .modal .doc-body { font-size: .78rem; line-height: 1.5; color: #2c3e50; }
+  .modal .doc-body b { color: #1c2b3a; }
+  .modal .doc-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: .76rem; }
+  .modal .doc-table td { border: 1px solid #e2e8f0; padding: 6px 8px; vertical-align: top; }
+  .modal .doc-table td:first-child { width: 42%; color: #6b7a8c; background: #f7f9fc; }
+  .modal .close {
+    position: sticky; top: 0; float: right; background: #f0f2f5; border: none;
+    width: 28px; height: 28px; border-radius: 50%; font-size: .9rem; cursor: pointer;
+    color: #5b6b7c; font-family: inherit;
+  }
+  .modal .stamp {
+    display: inline-block; border: 2px solid #8fbf9f; color: #3d7a52; border-radius: 8px;
+    padding: 4px 10px; font-size: .7rem; font-weight: 700; transform: rotate(-3deg);
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+<h1>Госуслуги: подача заключения ЭПБ на техническое устройство</h1>
+<p class="sub">Заключение доступно по кнопке «📄 Открыть заключение». Сверяйте данные и переносите в форму.</p>
+
+<div class="stage">
+  <div class="topbar">
+    <span>Госуслуги</span>
+    <span class="search">внесение заключения ЭПБ в реестр</span>
+    <button class="doc-btn" onclick="openDoc()">📄 Открыть заключение</button>
+  </div>
+  <div class="steps" id="steps"></div>
+  <div class="screen" id="screen"></div>
+  <div class="feedback" id="feedback"></div>
+  <button class="btn-reset" id="btnReset" onclick="init()">Начать заново</button>
+  <p class="hint">Заключение на ТУ: сосуд под давлением. 8 шагов, ошибки снижают балл.</p>
+</div>
+
+<!-- Модальное окно заключения -->
+<div class="modal-back" id="modalBack" onclick="if(event.target===this)closeDoc()">
+  <div class="modal">
+    <button class="close" onclick="closeDoc()">✕</button>
+    <h3>Заключение экспертизы промышленной безопасности № 47-ТУ-2026</h3>
+    <div class="doc-type">Техническое устройство · сосуд под давлением</div>
+    <div class="doc-body">
+      <table class="doc-table">
+        <tr><td>Наименование заключения</td><td><b>Заключение экспертизы промышленной безопасности № 47-ТУ-2026 технического устройства «Сосуд под давлением V=10 м³»</b></td></tr>
+        <tr><td>Объект экспертизы</td><td><b>Технические устройства, применяемые на опасном производственном объекте</b></td></tr>
+        <tr><td>Наименование объекта</td><td><b>Сосуд под давлением V=10 м³, зав. № 88421, рег. № ОПО А01-12345</b></td></tr>
+        <tr><td>Назначение объекта</td><td>Хранение сжиженного аммиака на площадке склада</td></tr>
+        <tr><td>Экспертная организация</td><td><b>ООО «Эксперт-Пром»</b>, ИНН <b>7701234567</b>, лицензия действует</td></tr>
+        <tr><td>Эксперт</td><td><b>Петров Петр Петрович</b>, квалификационное удостоверение № <b>А-123456</b></td></tr>
+        <tr><td>Вывод</td><td><b>Объект экспертизы соответствует требованиям промышленной безопасности</b></td></tr>
+        <tr><td>Регистрационный номер заключения</td><td><b>111111</b></td></tr>
+        <tr><td>Дата подписания</td><td><b>19.10.2026</b></td></tr>
+        <tr><td>Срок безопасной эксплуатации</td><td><b>19.10.2030</b></td></tr>
+      </table>
+      <div class="stamp">ПОДПИСАНО · ПЕЧАТЬ</div>
+    </div>
+  </div>
+</div>
+
+<script>
+let idx = 0, results = [];
+const $ = id => document.getElementById(id);
+const stepsEl = $('steps'), screenEl = $('screen'), feedback = $('feedback'), btnReset = $('btnReset');
+
+function openDoc() { $('modalBack').classList.add('visible'); }
+function closeDoc() { $('modalBack').classList.remove('visible'); }
+
+const STEPS = [
+  {
+    badge: "Шаг 1. Поиск услуги",
+    render: () => `
+      <h2>Регистрация экспертизы промышленной безопасности</h2>
+      <p class="small">Выберите нужную услугу среди вариантов.</p>
+      <div class="option-card" data-correct="false">Лицензирование экспертизы промышленной безопасности <span class="arrow">›</span></div>
+      <div class="option-card" data-correct="true">Ведение реестра заключений экспертизы промышленной безопасности <span class="arrow">›</span></div>
+      <div class="option-card" data-correct="false">Комплексная услуга Регистрация декларации промышленной безопасности <span class="arrow">›</span></div>
+      <div class="option-card" data-correct="false">Ведение реестра деклараций промышленной безопасности <span class="arrow">›</span></div>
+    `,
+    correctMsg: "Верно. Услуга — «Ведение реестра заключений ЭПБ».",
+    wrongMsg: "Не та услуга. Нужна «Ведение реестра заключений экспертизы промышленной безопасности»."
+  },
+  {
+    badge: "Шаг 2. Действие",
+    render: () => `
+      <h2>Что хотите сделать?</h2>
+      <p class="small">Нам нужно подать новое заключение.</p>
+      <div class="option-card" data-correct="true">Внести заключение экспертизы промышленной безопасности в реестр <span class="arrow">›</span></div>
+      <div class="option-card" data-correct="false">Получить выписку из реестра <span class="arrow">›</span></div>
+      <div class="option-card" data-correct="false">Исключить заключение экспертизы промышленной безопасности из реестра <span class="arrow">›</span></div>
+      <div class="option-card" data-correct="false">Исправить опечатки или ошибки <span class="arrow">›</span></div>
+    `,
+    correctMsg: "Верно. Выбираем «Внести заключение в реестр».",
+    wrongMsg: "Неверно. Нам нужно внести заключение, а не получить выписку или исправить ошибки."
+  },
+  {
+    badge: "Шаг 3. Данные организации",
+    render: () => `
+      <h2>Проверьте данные организации</h2>
+      <p class="small">Сверьте с выпиской ЕГРЮЛ: ООО «Ромашка», ИНН 12345678, руководитель Иванов Иван Иванович.</p>
+      <div class="data-card">
+        <div class="lbl">Организация</div><div class="val">ООО «Ромашка»</div>
+        <div class="lbl">ИНН</div>
+        <input class="field-input" id="orgInn" value="12345678">
+        <div class="lbl" style="margin-top:6px;">Руководитель</div><div class="val">Иванов Иван Иванович</div>
+      </div>
+      <button class="btn-blue" onclick="checkOrg()">Продолжить</button>
+      <div class="field-error" id="orgErr"></div>
+    `,
+    noOptions: true
+  },
+  {
+    badge: "Шаг 4. Контакты ответственного",
+    render: () => `
+      <h2>Укажите данные ответственного сотрудника</h2>
+      <label class="field-label">Телефон</label>
+      <input class="field-input" id="respPhone" value="+7 999 123-45-67">
+      <label class="field-label" style="margin-top:7px;">Электронная почта</label>
+      <input class="field-input" id="respMail" value="info@romashka">
+      <div class="field-hint">Почта должна содержать домен</div>
+      <button class="btn-blue" onclick="checkContact()">Продолжить</button>
+      <div class="field-error" id="contactErr"></div>
+    `,
+    noOptions: true
+  },
+  {
+    badge: "Шаг 5. Экспертная организация",
+    render: () => `
+      <h2>Укажите данные экспертной организации</h2>
+      <p class="small">Возьмите ИНН из заключения (кнопка «📄 Открыть заключение» в шапке).</p>
+      <label class="field-label">ИНН экспертной организации</label>
+      <input class="field-input" id="expInn" placeholder="Введите 10 цифр">
+      <div class="field-hint">ИНН должен совпадать с заключением</div>
+      <button class="btn-blue" onclick="checkExpInn()">Продолжить</button>
+      <div class="field-error" id="expInnErr"></div>
+    `,
+    noOptions: true
+  },
+  {
+    badge: "Шаг 6. Эксперт",
+    render: () => `
+      <h2>Укажите сведения об эксперте, подписавшем заключение</h2>
+      <p class="small">Посмотрите в заключении, какой номер указан у эксперта, и выберите тип.</p>
+      <div class="data-card">
+        <div class="val">Эксперт 1</div>
+        <label class="field-label">Тип номера</label>
+        <select class="field-input" id="expType">
+          <option value="">—</option>
+          <option value="qual">Номер квалификационного удостоверения</option>
+          <option value="erul">Номер записи в ЕРУЛ</option>
+          <option value="indep">Номер квалификационного удостоверения эксперта независимой оценки квалификации</option>
+        </select>
+        <div class="field-error" id="expTypeErr"></div>
+      </div>
+      <button class="btn-blue" onclick="checkExpType()">Продолжить</button>
+    `,
+    noOptions: true
+  },
+  {
+    badge: "Шаг 7. Данные заключения",
+    render: () => `
+      <h2>Укажите данные заключения экспертизы</h2>
+      <p class="small">Перенесите данные из заключения: наименование, объект экспертизы, наименование объекта.</p>
+      <label class="field-label">Наименование заключения</label>
+      <textarea class="field-input" id="inpName" rows="2" placeholder="Введите наименование"></textarea>
+      <label class="field-label" style="margin-top:7px;">Объект экспертизы</label>
+      <select class="field-input" id="objType">
+        <option value="">Выберите объект</option>
+        <option value="tu">Технические устройства, применяемые на опасном производственном объекте</option>
+        <option value="ob">Обоснование безопасности ОПО, а также изменения, вносимые в обоснование</option>
+        <option value="per">Документация на техническое перевооружение ОПО</option>
+      </select>
+      <label class="field-label" style="margin-top:7px;">Наименование объекта</label>
+      <textarea class="field-input" id="inpObjName" rows="2" placeholder="Введите наименование объекта"></textarea>
+      <div class="field-error" id="objErr"></div>
+      <button class="btn-blue" onclick="checkObj()">Продолжить</button>
+    `,
+    noOptions: true
+  },
+  {
+    badge: "Шаг 8. Выводы и загрузка",
+    render: () => `
+      <h2>Укажите выводы из заключения и загрузите файл</h2>
+      <p class="small">Сверьте вывод, регистрационный номер, дату подписания и срок безопасной эксплуатации с заключением.</p>
+      <label class="field-label">Вывод</label>
+      <select class="field-input" id="concVerdict">
+        <option value="">—</option>
+        <option value="no">Объект не соответствует требованиям промышленной безопасности</option>
+        <option value="yes">Объект соответствует требованиям промышленной безопасности</option>
+      </select>
+      <label class="field-label" style="margin-top:6px;">Регистрационный номер заключения</label>
+      <input class="field-input" id="concReg" placeholder="Из заключения">
+      <label class="field-label" style="margin-top:6px;">Дата подписания</label>
+      <input class="field-input" id="concDate" type="date">
+      <label class="field-label" style="margin-top:6px;">Срок безопасной эксплуатации</label>
+      <input class="field-input" id="concLife" type="date">
+      <div class="note-blue" style="margin-top:8px;">
+        <b>Файл:</b> заключение ЭПБ должно быть подписано руководителем и экспертами, заверено печатью. Формат pdf или sig, до 50 Мб. Страницы читаемы.
+      </div>
+      <div class="option-card" data-file="scan.jpg" data-valid="false">📷 Скан заключения в JPG, 12 Мб <span class="arrow">›</span></div>
+      <div class="option-card" data-file="ЭПБ_47-ТУ-2026.pdf" data-valid="true">📄 ЭПБ_47-ТУ-2026.pdf, 8.4 Мб <span class="arrow">›</span></div>
+      <div class="option-card" data-file="ЭПБ_60mb.pdf" data-valid="false">📄 ЭПБ_60mb.pdf, 61 Мб <span class="arrow">›</span></div>
+      <div class="option-card" data-file="draft.docx" data-valid="false">📝 draft.docx, 2 Мб <span class="arrow">›</span></div>
+      <div id="fileChosen"></div>
+      <div class="field-error" id="fileErr"></div>
+      <button class="btn-blue" id="btnFinal" onclick="finish()" disabled>Подписать и отправить</button>
+    `,
+    noOptions: true
+  }
+];
+
+function init() {
+  idx = 0; results = [];
+  feedback.className = 'feedback'; feedback.textContent = '';
+  btnReset.classList.remove('visible');
+  screenEl.style.display = 'block';
+  closeDoc();
+  renderSteps(); renderStep();
+}
+
+function renderSteps() {
+  stepsEl.innerHTML = '';
+  STEPS.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'step-dot' + (i < results.length ? (results[i] ? ' done' : ' fail') : (i === idx ? ' cur' : ''));
+    stepsEl.appendChild(d);
+  });
+}
+
+function renderStep() {
+  if (idx >= STEPS.length) { finishScreen(); return; }
+  const s = STEPS[idx];
+  screenEl.innerHTML = `<span class="badge-step">${s.badge}</span>` + s.render();
+  feedback.className = 'feedback'; feedback.textContent = '';
+  renderSteps();
+
+  if (!s.noOptions) {
+    screenEl.querySelectorAll('.option-card').forEach(card => {
+      card.onclick = () => chooseOption(card);
+    });
+  }
+  if (idx === 7) {
+    screenEl.querySelectorAll('.option-card').forEach(card => {
+      card.onclick = () => {
+        if (card.disabled) return;
+        screenEl.querySelectorAll('.option-card').forEach(c => c.disabled = true);
+        handleFile(card);
+      };
+    });
+  }
+}
+
+function chooseOption(card) {
+  if (card.disabled) return;
+  const isCorrect = card.dataset.correct === 'true';
+  results.push(isCorrect);
+  screenEl.querySelectorAll('.option-card').forEach(c => {
+    c.disabled = true;
+    if (c.dataset.correct === 'true') c.classList.add('correct');
+    if (c === card && !isCorrect) c.classList.add('wrong');
+  });
+  const s = STEPS[idx];
+  feedback.className = 'feedback visible ' + (isCorrect ? 'good' : 'bad');
+  feedback.textContent = isCorrect ? s.correctMsg : s.wrongMsg;
+  renderSteps();
+  setTimeout(() => { idx++; if (idx >= STEPS.length) finishScreen(); else renderStep(); }, 1100);
+}
+
+function checkOrg() {
+  const inn = $('orgInn').value.trim();
+  if (inn !== '12345678') { $('orgErr').textContent = 'ИНН не совпадает с выпиской ЕГРЮЛ: 12345678.'; return; }
+  results.push(true); idx++; renderStep();
+}
+
+function checkContact() {
+  const mail = $('respMail').value.trim();
+  if (!mail.includes('@') || !mail.includes('.')) { $('contactErr').textContent = 'Почта некорректна. Исправьте на info@romashka.ru.'; return; }
+  results.push(true); idx++; renderStep();
+}
+
+function checkExpInn() {
+  const inn = $('expInn').value.trim();
+  if (inn !== '7701234567') { $('expInnErr').textContent = 'ИНН экспертной организации из заключения: 7701234567.'; return; }
+  results.push(true); idx++; renderStep();
+}
+
+function checkExpType() {
+  const val = $('expType').value;
+  if (val !== 'qual') { $('expTypeErr').textContent = 'В заключении указано квалификационное удостоверение № А-123456. Выберите этот тип.'; return; }
+  results.push(true); idx++; renderStep();
+}
+
+function checkObj() {
+  const obj = $('objType').value;
+  const name = $('inpName').value.trim();
+  const objName = $('inpObjName').value.trim();
+  if (obj !== 'tu') { $('objErr').textContent = 'Неверно. В заключении объект — техническое устройство, а не обоснование безопасности.'; return; }
+  if (!name) { $('objErr').textContent = 'Заполните наименование заключения.'; return; }
+  if (!objName) { $('objErr').textContent = 'Заполните наименование объекта.'; return; }
+  results.push(true); idx++; renderStep();
+}
+
+function handleFile(card) {
+  const valid = card.dataset.valid === 'true';
+  const name = card.dataset.file;
+  if (!valid) { $('fileErr').textContent = 'Файл не подходит: только pdf или sig, до 50 Мб.'; return; }
+  $('fileErr').textContent = '';
+  $('fileChosen').innerHTML = `<div class="file-row"><span class="pdf-badge">PDF</span><b>${name}</b><span style="color:#8a99a8;">| 8.4 Мб</span></div>`;
+  results.push(true);
+  $('btnFinal').disabled = false;
+}
+
+function finish() {
+  if ($('btnFinal').disabled) return;
+  const verdict = $('concVerdict').value;
+  const reg = $('concReg').value.trim();
+  const date = $('concDate').value;
+  const life = $('concLife').value;
+  if (verdict !== 'yes') { $('fileErr').textContent = 'Неверный вывод: в заключении — соответствует требованиям.'; return; }
+  if (reg !== '111111') { $('fileErr').textContent = 'Регистрационный номер из заключения: 111111.'; return; }
+  if (!date) { $('fileErr').textContent = 'Укажите дату подписания: 19.10.2026.'; return; }
+  if (!life) { $('fileErr').textContent = 'Укажите срок безопасной эксплуатации: 19.10.2030.'; return; }
+  results.push(true);
+  idx++; finishScreen();
+}
+
+function finishScreen() {
+  screenEl.innerHTML = `
+    <h2>Заявление отправлено</h2>
+    <p>Вы подписали заявление электронной подписью и отправили его в Ростехнадзор.</p>
+    <div class="note-blue">Уведомление придёт в личный кабинет. Срок внесения в реестр — до 90 дней. Контролируйте статус.</div>
+    <div class="result good" style="text-align:center;font-weight:700;color:#2f9e5b;margin-top:8px;">Выписка из реестра придёт в личный кабинет</div>
+  `;
+  const correct = results.filter(Boolean).length;
+  const total = results.length;
+  const pct = Math.round(correct / total * 100);
+  feedback.className = 'feedback visible ' + (pct >= 85 ? 'good' : 'bad');
+  feedback.textContent = `Правильных действий: ${correct} из ${total} (${pct}%).`;
+  btnReset.classList.add('visible');
+}
+
+init();
+</script>
+</body>
+</html>
