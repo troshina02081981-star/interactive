@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Проверка подрядчика</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #2c3e50; padding: 16px; }
+  h1 { text-align: center; font-size: 1.05rem; margin-bottom: 2px; color: #34495e; font-weight: 600; }
+  .sub { text-align: center; color: #95a5a6; font-size: .75rem; margin-bottom: 14px; }
+
+  .stage { max-width: 560px; margin: 0 auto; }
+
+  .progress { display: flex; gap: 4px; margin-bottom: 12px; }
+  .dot { flex: 1; height: 5px; border-radius: 3px; background: #e8ecef; transition: background .2s; }
+  .dot.ok { background: #8fbf9f; }
+  .dot.fail { background: #d99a9a; }
+  .dot.cur { background: #a8c4dc; }
+
+  .card {
+    background: #fff; border: 1.5px solid #a8c4dc; border-radius: 12px;
+    padding: 16px 18px; box-shadow: 0 2px 10px rgba(44,62,80,.07);
+    font-size: .92rem; line-height: 1.45; min-height: 110px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    margin-bottom: 14px; position: relative;
+  }
+  .card .tag { position: absolute; top: 8px; left: 12px; font-size: .58rem; text-transform: uppercase; color: #b0bec5; letter-spacing: .4px; }
+
+  .actions { display: flex; gap: 10px; justify-content: center; margin-bottom: 12px; }
+  .btn {
+    flex: 1; max-width: 240px; padding: 11px 16px; border-radius: 9px; border: 1.5px solid;
+    font-size: .85rem; font-weight: 600; cursor: pointer; font-family: inherit;
+    transition: all .15s; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn.reject { color: #c97a7a; border-color: #e0c0c0; background: #fff; }
+  .btn.reject:hover { background: #fdf5f5; }
+  .btn.accept { color: #6aa37d; border-color: #c0dcc8; background: #fff; }
+  .btn.accept:hover { background: #f3faf5; }
+  .btn:disabled { opacity: .35; cursor: default; transform: none; }
+
+  .feedback {
+    border-radius: 10px; padding: 12px 14px; font-size: .82rem; line-height: 1.45;
+    margin-bottom: 12px; display: none;
+  }
+  .feedback.visible { display: block; }
+  .feedback.good { background: #f3faf5; border: 1px solid #c0dcc8; color: #3d6b4f; }
+  .feedback.bad { background: #fdf5f5; border: 1px solid #e0c0c0; color: #8a4a4a; }
+  .feedback .head { font-weight: 700; margin-bottom: 4px; }
+
+  .next-wrap { text-align: center; margin-bottom: 12px; }
+  .btn-next {
+    padding: 10px 24px; border-radius: 9px; border: none; background: #8fb8d8; color: #fff;
+    font-size: .85rem; font-weight: 600; cursor: pointer; font-family: inherit;
+    display: none; transition: transform .12s;
+  }
+  .btn-next.visible { display: inline-block; }
+  .btn-next:hover { transform: translateY(-1px); }
+
+  .result { text-align: center; font-size: 1rem; font-weight: 600; margin-bottom: 10px; }
+  .result.good { color: #6aa37d; } .result.mid { color: #c9a86a; } .result.bad { color: #c97a7a; }
+
+  .summary { display: none; margin-top: 8px; }
+  .summary.visible { display: block; }
+  .summary-item {
+    border-left: 3px solid #a8c4dc; padding: 7px 10px; margin-bottom: 6px;
+    font-size: .78rem; line-height: 1.35; background: #fbfcfd; border-radius: 0 6px 6px 0;
+  }
+  .summary-item.wrong { border-left-color: #d99a9a; background: #fdf5f5; }
+  .summary-item .q { font-weight: 600; }
+
+  .btn-reset {
+    display: none; margin: 12px auto 0; padding: 8px 18px; border-radius: 8px; border: none;
+    background: #e8ecef; color: #5d6d7e; font-size: .8rem; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .btn-reset.visible { display: block; }
+
+  .hint { text-align: center; color: #b0bec5; font-size: .7rem; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1>Проверка подрядчика: красные флаги</h1>
+<p class="sub">Оценивайте предложения по одному. После выбора — реакция: что было бы на самом деле.</p>
+
+<div class="stage">
+  <div class="progress" id="progress"></div>
+  <div class="card" id="card"><span class="tag">Предложение</span><div id="cardText"></div></div>
+  <div class="actions">
+    <button class="btn reject" id="btnReject" onclick="choose('reject')">🚩 Отказаться</button>
+    <button class="btn accept" id="btnAccept" onclick="choose('accept')">✅ Допустить</button>
+  </div>
+  <div class="feedback" id="feedback"><div class="head" id="fbHead"></div><div id="fbText"></div></div>
+  <div class="next-wrap"><button class="btn-next" id="btnNext" onclick="next()">Следующее →</button></div>
+  <div class="result" id="result"></div>
+  <div class="summary" id="summary"></div>
+  <button class="btn-reset" id="btnReset" onclick="init()">Начать заново</button>
+  <p class="hint">Всего 10 предложений. Правильный выбор — с учетом норм и практики.</p>
+</div>
+
+<script>
+const CARDS = [
+  { t: "Предлагают «дистанционную» ЭПБ по фото.", a: "reject", r: "Прямое нарушение ФНП № 420. Заключение исключат из реестра, штраф за эксплуатацию без ЭПБ." },
+  { t: "Заранее гарантируют положительный вывод до диагностики.", a: "reject", r: "Экспертиза не будет объективной. Заключение аннулируют, штраф по ст. 9.1 КоАП, реальные дефекты останутся." },
+  { t: "Обещают сами внести заключение в реестр.", a: "reject", r: "По регламенту заявление через Госуслуги подает заказчик. Подрядчик лишь готовит пакет файлов." },
+  { t: "Цена в 2–3 раза ниже рынка.", a: "reject", r: "Не заложен выезд эксперта и реальный объем НК, либо крупный допсчет после вскрытия изоляции." },
+  { t: "В договоре нет сроков и условий допработ.", a: "reject", r: "Затягивание выдачи заключения сорвет дедлайн по внесению в реестр." },
+  { t: "Лицензия покрывает нужный вид работ, эксперты аттестованы по вашему классу опасности.", a: "accept", r: "Соответствует Положению о лицензировании (№ 1477) и ФНП № 420." },
+  { t: "Есть своя лаборатория неразрушающего контроля.", a: "accept", r: "Техническая возможность организации — плюс при оценке предложения." },
+  { t: "В договоре зафиксированы срок работ, срок внесения в реестр и ответственность за отказ в регистрации.", a: "accept", r: "Грамотный договор защищает заказчика." },
+  { t: "Есть опыт работы с аналогичным оборудованием.", a: "accept", r: "Компетенция в отношении конкретного объекта экспертизы." },
+  { t: "Местный подрядчик, готов выехать на площадку в согласованные сроки.", a: "accept", r: "Экономит на командировочных и скорости реакции." }
+];
+
+let deck = [], idx = 0, answered = false, results = [];
+
+const $ = id => document.getElementById(id);
+const cardText = $('cardText'), card = $('card'), progress = $('progress'),
+      btnReject = $('btnReject'), btnAccept = $('btnAccept'),
+      feedback = $('feedback'), fbHead = $('fbHead'), fbText = $('fbText'),
+      btnNext = $('btnNext'), resultEl = $('result'), summary = $('summary'), btnReset = $('btnReset');
+
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function init() {
+  deck = shuffle(CARDS); idx = 0; answered = false; results = [];
+  resultEl.textContent = ''; resultEl.className = 'result';
+  summary.innerHTML = ''; summary.classList.remove('visible');
+  btnReset.classList.remove('visible');
+  feedback.classList.remove('visible');
+  btnNext.classList.remove('visible');
+  btnReject.disabled = false; btnAccept.disabled = false;
+  renderProgress(); renderCard();
+}
+
+function renderProgress() {
+  progress.innerHTML = '';
+  deck.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < results.length ? (results[i].ok ? ' ok' : ' fail') : (i === idx ? ' cur' : ''));
+    progress.appendChild(d);
+  });
+}
+
+function renderCard() {
+  if (idx >= deck.length) { finish(); return; }
+  const c = deck[idx];
+  cardText.textContent = c.t;
+  card.style.display = 'flex';
+  btnReject.disabled = false; btnAccept.disabled = false;
+  feedback.classList.remove('visible');
+  btnNext.classList.remove('visible');
+  renderProgress();
+}
+
+function choose(choice) {
+  if (answered || idx >= deck.length) return;
+  answered = true;
+  const c = deck[idx];
+  const ok = choice === c.a;
+  results.push({ card: c, choice, ok });
+  btnReject.disabled = true; btnAccept.disabled = true;
+
+  if (choice === 'reject') {
+    feedback.className = 'feedback visible ' + (ok ? 'good' : 'bad');
+    fbHead.textContent = ok ? '🚩 Красный флаг — верно' : '❌ Флага не было';
+    fbText.textContent = c.r;
+  } else {
+    feedback.className = 'feedback visible ' + (ok ? 'good' : 'bad');
+    fbHead.textContent = ok ? '✅ Подрядчик допущен — верно' : '❌ Пропустили красный флаг';
+    fbText.textContent = c.r;
+  }
+  renderProgress();
+  btnNext.textContent = idx + 1 < deck.length ? 'Следующее →' : 'Итог';
+  btnNext.classList.add('visible');
+}
+
+function next() {
+  if (!answered) return;
+  answered = false;
+  idx++;
+  if (idx >= deck.length) finish();
+  else renderCard();
+}
+
+function finish() {
+  card.style.display = 'none';
+  feedback.classList.remove('visible');
+  btnNext.classList.remove('visible');
+  btnReject.disabled = true; btnAccept.disabled = true;
+
+  const correct = results.filter(r => r.ok).length;
+  const pct = Math.round(correct / results.length * 100);
+  resultEl.textContent = `Правильно: ${correct} из ${results.length} (${pct}%).`;
+  resultEl.className = 'result ' + (pct >= 85 ? 'good' : pct >= 60 ? 'mid' : 'bad');
+
+  summary.innerHTML = '';
+  results.forEach(r => {
+    const el = document.createElement('div');
+    el.className = 'summary-item' + (r.ok ? '' : ' wrong');
+    el.innerHTML = `<div class="q">${r.ok ? '✓' : '✗'} ${r.card.t}</div><div>${r.card.r}</div>`;
+    summary.appendChild(el);
+  });
+  summary.classList.add('visible');
+  btnReset.classList.add('visible');
+}
+
+init();
+</script>
+</body>
+</html>
