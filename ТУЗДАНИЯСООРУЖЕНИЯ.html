@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Что подлежит ЭПБ: ТУ и здания</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #1c2b3a; padding: 14px; }
+  h1 { text-align: center; font-size: 1rem; color: #1f3b66; font-weight: 700; margin-bottom: 2px; }
+  .sub { text-align: center; color: #7b8794; font-size: .72rem; margin-bottom: 12px; }
+  .stage { max-width: 620px; margin: 0 auto; }
+
+  .progress { display: flex; gap: 4px; margin-bottom: 10px; }
+  .dot { flex: 1; height: 5px; border-radius: 3px; background: #e2e8f0; transition: background .2s; }
+  .dot.ok { background: #2f9e5b; }
+  .dot.fail { background: #d05a5a; }
+  .dot.cur { background: #0d4cd3; }
+
+  .card {
+    background: #fff; border: 1.5px solid #dbe4ec; border-radius: 12px;
+    padding: 16px 18px; margin-bottom: 12px;
+  }
+  .card .label { font-size: .6rem; text-transform: uppercase; color: #8a99a8; letter-spacing: .4px; margin-bottom: 6px; }
+  .card h2 { font-size: .95rem; color: #1c2b3a; margin-bottom: 8px; line-height: 1.35; }
+  .card p { font-size: .82rem; color: #5b6b7c; line-height: 1.45; }
+
+  .options { display: flex; gap: 10px; margin-bottom: 12px; }
+  .opt {
+    flex: 1; padding: 12px 14px; border-radius: 9px; border: 1.5px solid #d5dde3;
+    background: #fff; font-size: .84rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; transition: all .15s; display: flex; align-items: center;
+    justify-content: center; gap: 8px; text-align: center; line-height: 1.25;
+  }
+  .opt:hover { transform: translateY(-1px); }
+  .opt.yes { color: #2f9e5b; border-color: #bfe3cc; }
+  .opt.yes:hover { background: #f0faf3; }
+  .opt.no { color: #c0392b; border-color: #e6c0c0; }
+  .opt.no:hover { background: #fdf3f3; }
+  .opt:disabled { opacity: .45; cursor: default; transform: none; }
+  .opt.chosen-correct { opacity: 1; background: #eaf7ee; border-color: #2f9e5b; color: #256b42; }
+  .opt.chosen-wrong { opacity: 1; background: #fdeaea; border-color: #d05a5a; color: #8a3d3d; }
+
+  .feedback { border-radius: 10px; padding: 12px 14px; font-size: .8rem; line-height: 1.45; margin-bottom: 12px; display: none; }
+  .feedback.visible { display: block; }
+  .feedback.good { background: #f0faf3; border: 1px solid #bfe3cc; color: #256b42; }
+  .feedback.bad { background: #fdf3f3; border: 1px solid #e6c0c0; color: #8a3d3d; }
+  .feedback .head { font-weight: 700; margin-bottom: 6px; }
+  .feedback .row { margin-bottom: 6px; }
+  .feedback .row .lbl { font-weight: 700; color: #1c2b3a; display: block; margin-bottom: 2px; }
+
+  .btn-next {
+    display: none; margin: 0 auto; padding: 10px 24px; border-radius: 9px; border: none;
+    background: #0d4cd3; color: #fff; font-size: .84rem; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: transform .12s;
+  }
+  .btn-next.visible { display: block; }
+  .btn-next:hover { transform: translateY(-1px); }
+
+  .result { text-align: center; font-size: 1rem; font-weight: 700; margin-top: 12px; }
+  .result.good { color: #2f9e5b; } .result.mid { color: #c08a2a; } .result.bad { color: #d05a5a; }
+
+  .btn-reset {
+    display: none; margin: 10px auto 0; background: #f0f2f5; color: #5d6d7e;
+    border: 1px solid #dbe4ec; border-radius: 8px; padding: 8px 18px; font-size: .78rem;
+    font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .btn-reset.visible { display: block; }
+  .hint { text-align: center; color: #8a99a8; font-size: .66rem; margin-top: 8px; }
+</style>
+</head>
+<body>
+<h1>Что подлежит ЭПБ: ТУ, здания и сооружения</h1>
+<p class="sub">10 смешанных ситуаций. Определите, подлежит ли объект экспертизе промышленной безопасности.</p>
+
+<div class="stage">
+  <div class="progress" id="progress"></div>
+  <div class="card" id="card">
+    <div class="label" id="label">Ситуация</div>
+    <h2 id="title"></h2>
+    <p id="desc"></p>
+  </div>
+  <div class="options" id="options">
+    <button class="opt yes" id="btnYes" onclick="choose('yes')">✅ Подлежит ЭПБ</button>
+    <button class="opt no" id="btnNo" onclick="choose('no')">❌ Не подлежит</button>
+  </div>
+  <div class="feedback" id="feedback"></div>
+  <button class="btn-next" id="btnNext" onclick="next()">Далее →</button>
+  <div class="result" id="result"></div>
+  <button class="btn-reset" id="btnReset" onclick="init()">Начать заново</button>
+  <p class="hint">Порядок перемешан. Ответы — и «подлежит», и «не подлежит».</p>
+</div>
+
+<script>
+const SITUATIONS = [
+  // --- ТУ: подлежит ---
+  {
+    title: "Сосуд под давлением, 12 лет. Срок службы в паспорте не указан.",
+    desc: "Сосуд эксплуатируется на ОПО. В паспорте изготовителя графа «срок службы» пустая. Фактический срок — 12 лет.",
+    correct: "yes",
+    norm: "Ст. 7 Федерального закона № 116-ФЗ: если в документации изготовителя отсутствуют данные о сроке службы, а фактический срок эксплуатации превысил 10 лет, ЭПБ обязательна.",
+    mistake: "Заказчик считает, что раз производитель не установил срок, оборудование можно эксплуатировать бессрочно. Срабатывает правило 10 лет."
+  },
+  {
+    title: "Трубопровод: срок службы по паспорту истёк 3 месяца назад.",
+    desc: "Технологический трубопровод на ОПО. Срок службы, установленный изготовителем, истёк 3 месяца назад. Эксплуатация продолжается.",
+    correct: "yes",
+    norm: "Ст. 7 Федерального закона № 116-ФЗ: по истечении срока службы, установленного изготовителем, эксплуатация без положительного заключения ЭПБ недопустима.",
+    mistake: "Заказчик считает, что «ещё немного можно» — срок истёк, но оборудование работает. Это прямое нарушение."
+  },
+  {
+    title: "Баллон: превышено количество циклов нагрузки.",
+    desc: "Баллон на ОПО. Количество циклов нагрузки превысило значение, установленное производителем в паспорте.",
+    correct: "yes",
+    norm: "Ст. 7 Федерального закона № 116-ФЗ: превышение количества циклов нагрузки, установленных изготовителем, — прямое основание для ЭПБ.",
+    mistake: "Заказчик смотрит только на календарный срок службы и не учитывает циклы нагрузки."
+  },
+  {
+    title: "Компрессор после восстановительного ремонта с изменением конструкции.",
+    desc: "Компрессор на ОПО прошёл восстановительный ремонт. В ходе ремонта изменена конструкция отдельных узлов.",
+    correct: "yes",
+    norm: "Приказ Ростехнадзора № 420: изменение конструкции и восстановительный ремонт после аварии или инцидента — самостоятельное основание для ЭПБ.",
+    mistake: "Заказчик считает, что после ремонта достаточно акта ремонта. Но изменение конструкции требует оценки соответствия."
+  },
+  // --- ТУ: не подлежит ---
+  {
+    title: "Насосный агрегат, 2 года. Срок службы по паспорту 15 лет.",
+    desc: "Насос введён в эксплуатацию 2 года назад. В паспорте указан срок службы 15 лет. Конструкция не менялась, циклы нагрузки не превышены.",
+    correct: "no",
+    norm: "Ст. 7 Федерального закона № 116-ФЗ и приказ Ростехнадзора № 420: ЭПБ проводится при истечении срока службы, отсутствии данных о сроке, превышении циклов или изменении конструкции. Ни одно условие не выполнено.",
+    mistake: "Заказчик назначает ЭПБ «на всякий случай» раньше срока. Это лишние расходы без основания."
+  },
+  {
+    title: "Запорная арматура: срок 15 лет, эксплуатируется 14 лет. Документы в порядке.",
+    desc: "Запорная арматура на ОПО. Срок службы по паспорту — 15 лет. Эксплуатируется 14 лет. Циклы нагрузки не превышены, конструкция не менялась.",
+    correct: "no",
+    norm: "Ст. 7 Федерального закона № 116-ФЗ: срок службы ещё не истёк, основания для ЭПБ отсутствуют. Но до истечения год — пора планировать экспертизу.",
+    mistake: "Заказчик либо пропускает срок, либо, наоборот, назначает ЭПБ слишком рано. Здесь — «жёлтая зона», планируйте заранее."
+  },
+  // --- Здания и сооружения: подлежит ---
+  {
+    title: "Здание склада на ОПО, предназначенное для хранения сырья.",
+    desc: "Здание склада на опасном производственном объекте. Используется для хранения сырья. Срок службы истёк.",
+    correct: "yes",
+    norm: "Ст. 13 Федерального закона № 116-ФЗ и п. 3 «г» Положения № 1477: ЭПБ подлежат здания и сооружения на ОПО, предназначенные для осуществления технологических процессов, хранения сырья или продукции, перемещения людей и грузов, локализации и ликвидации последствий аварий.",
+    mistake: "Заказчик считает, что ЭПБ касается только оборудования. Здания и сооружения на ОПО — самостоятельный объект экспертизы."
+  },
+  {
+    title: "Здание насосной станции на ОПО, срок службы истёк.",
+    desc: "Здание насосной станции на опасном производственном объекте. В нём размещено технологическое оборудование. Срок службы истёк.",
+    correct: "yes",
+    norm: "Ст. 13 Федерального закона № 116-ФЗ и п. 3 «г» Положения № 1477: здание предназначено для осуществления технологического процесса — ЭПБ подлежит.",
+    mistake: "Заказчик включает в перечень ЭПБ только оборудование, забывая про здания, в которых оно размещено."
+  },
+  // --- Здания и сооружения: не подлежит ---
+  {
+    title: "Бытовка (вагончик) на территории ОПО, не участвует в техпроцессе.",
+    desc: "Временное сооружение для отдыха персонала. В технологическом процессе не участвует, сырьё и продукцию не хранит.",
+    correct: "no",
+    norm: "Ст. 13 Федерального закона № 116-ФЗ: ЭПБ подлежат здания и сооружения, предназначенные для технологических процессов, хранения сырья или продукции, перемещения людей и грузов, локализации и ликвидации последствий аварий. Бытовка под эти критерии не подпадает.",
+    mistake: "Заказчик включает в перечень ЭПБ все строения на территории ОПО. Это лишние расходы — оценивайте назначение здания."
+  },
+  {
+    title: "Документация на консервацию ОПО.",
+    desc: "Предприятие планирует консервацию опасного производственного объекта. Подготовлена соответствующая документация.",
+    correct: "yes",
+    norm: "Ст. 13 Федерального закона № 116-ФЗ и п. 3 «а» Положения № 1477: ЭПБ подлежит документация на консервацию и ликвидацию опасного производственного объекта.",
+    mistake: "Заказчик считает, что консервация — внутреннее дело предприятия. Документация на консервацию ОПО подлежит ЭПБ."
+  }
+];
+
+let deck = [], idx = 0, answered = false, results = [];
+const $ = id => document.getElementById(id);
+const progress = $('progress'), labelEl = $('label'), titleEl = $('title'), descEl = $('desc'),
+      btnYes = $('btnYes'), btnNo = $('btnNo'), feedback = $('feedback'),
+      btnNext = $('btnNext'), resultEl = $('result'), btnReset = $('btnReset');
+
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function init() {
+  deck = shuffle(SITUATIONS); idx = 0; answered = false; results = [];
+  resultEl.textContent = ''; resultEl.className = 'result';
+  btnReset.classList.remove('visible');
+  feedback.className = 'feedback';
+  btnNext.classList.remove('visible');
+  $('card').style.display = 'block';
+  $('options').style.display = 'flex';
+  renderProgress(); renderSituation();
+}
+
+function renderProgress() {
+  progress.innerHTML = '';
+  deck.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < results.length ? (results[i].ok ? ' ok' : ' fail') : (i === idx ? ' cur' : ''));
+    progress.appendChild(d);
+  });
+}
+
+function renderSituation() {
+  if (idx >= deck.length) { finish(); return; }
+  const s = deck[idx];
+  labelEl.textContent = `Ситуация ${idx + 1} из ${deck.length}`;
+  titleEl.textContent = s.title;
+  descEl.textContent = s.desc;
+  btnYes.disabled = false; btnNo.disabled = false;
+  btnYes.className = 'opt yes'; btnNo.className = 'opt no';
+  feedback.className = 'feedback';
+  btnNext.classList.remove('visible');
+  answered = false;
+  renderProgress();
+}
+
+function choose(choice) {
+  if (answered || idx >= deck.length) return;
+  answered = true;
+  const s = deck[idx];
+  const ok = choice === s.correct;
+  results.push({ ok });
+
+  btnYes.disabled = true; btnNo.disabled = true;
+  if (choice === 'yes') btnYes.classList.add(ok ? 'chosen-correct' : 'chosen-wrong');
+  if (choice === 'no') btnNo.classList.add(ok ? 'chosen-correct' : 'chosen-wrong');
+
+  feedback.className = 'feedback visible ' + (ok ? 'good' : 'bad');
+  feedback.innerHTML = `
+    <div class="head">${ok ? 'Верно' : 'Неверно'}</div>
+    <div class="row"><span class="lbl">Норма</span>${s.norm}</div>
+    <div class="row"><span class="lbl">Ошибка заказчика</span>${s.mistake}</div>
+  `;
+  renderProgress();
+  btnNext.textContent = idx + 1 < deck.length ? 'Далее →' : 'Итог';
+  btnNext.classList.add('visible');
+}
+
+function next() {
+  if (!answered) return;
+  idx++;
+  if (idx >= deck.length) finish();
+  else renderSituation();
+}
+
+function finish() {
+  $('card').style.display = 'none';
+  $('options').style.display = 'none';
+  feedback.className = 'feedback';
+  btnNext.classList.remove('visible');
+  const correct = results.filter(r => r.ok).length;
+  const pct = Math.round(correct / results.length * 100);
+  resultEl.textContent = `Правильно: ${correct} из ${results.length} (${pct}%).`;
+  resultEl.className = 'result ' + (pct >= 85 ? 'good' : pct >= 60 ? 'mid' : 'bad');
+  btnReset.classList.add('visible');
+}
+
+init();
+</script>
+</body>
+</html>
