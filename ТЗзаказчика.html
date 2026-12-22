@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Конструктор ТЗ для ЭПБ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #2c3e50; padding: 14px; }
+  h1 { text-align: center; font-size: 1.05rem; margin-bottom: 2px; color: #34495e; font-weight: 600; }
+  .sub { text-align: center; color: #95a5a6; font-size: .75rem; margin-bottom: 14px; }
+
+  .layout { display: flex; gap: 14px; max-width: 980px; margin: 0 auto; flex-wrap: wrap; justify-content: center; }
+
+  .col { background: #fff; border: 1.5px solid #dbe4ec; border-radius: 12px; padding: 12px; flex: 1 1 300px; max-width: 460px; display: flex; flex-direction: column; }
+  .col-title { font-weight: 600; font-size: .85rem; text-align: center; padding: 6px; border-radius: 7px; margin-bottom: 10px; color: #fff; }
+  .col-pool .col-title { background: #8fb8d8; }
+  .col-tz .col-title { background: #8fbf9f; }
+
+  .items { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 180px; max-height: 380px; overflow-y: auto; }
+  .item {
+    background: #fbfcfd; border: 1px solid #e4e9ed; border-left: 3px solid #a8c4dc;
+    border-radius: 7px; padding: 8px 10px; font-size: .8rem; line-height: 1.35;
+    cursor: pointer; transition: all .15s; position: relative;
+  }
+  .item:hover { background: #f2f7fb; }
+  .item.selected { background: #f3faf5; border-left-color: #8fbf9f; border-color: #c0dcc8; }
+  .item .why { display: none; margin-top: 5px; font-size: .7rem; color: #7f8c8d; font-style: italic; }
+  .item.revealed .why { display: block; }
+  .item .flag { position: absolute; top: 6px; right: 8px; font-weight: 700; font-size: .8rem; }
+  .item.ok .flag { color: #6aa37d; }
+  .item.bad .flag { color: #c97a7a; }
+  .item.missed { opacity: .55; border-style: dashed; }
+
+  .controls { display: flex; gap: 8px; justify-content: center; margin: 14px auto 0; flex-wrap: wrap; }
+  button { padding: 9px 18px; border-radius: 8px; border: none; font-size: .82rem; font-weight: 600; cursor: pointer; font-family: inherit; transition: transform .12s; }
+  button:hover { transform: translateY(-1px); }
+  .btn-check { background: #8fb8d8; color: #fff; }
+  .btn-reset { background: #e8ecef; color: #5d6d7e; }
+
+  .result { text-align: center; margin-top: 12px; font-size: .95rem; font-weight: 600; min-height: 22px; }
+  .result.good { color: #6aa37d; } .result.mid { color: #c9a86a; } .result.bad { color: #c97a7a; }
+  .hint { text-align: center; color: #b0bec5; font-size: .7rem; margin-top: 8px; }
+  @media (max-width: 680px) { .col { flex: 1 1 100%; max-width: 100%; } }
+</style>
+</head>
+<body>
+<h1>Конструктор ТЗ для ЭПБ</h1>
+<p class="sub">Выберите пункты, которые должны войти в техническое задание. Нажмите на пункт, чтобы добавить или убрать его.</p>
+
+<div class="layout">
+  <div class="col col-pool">
+    <div class="col-title">Доступные пункты</div>
+    <div class="items" id="pool"></div>
+  </div>
+  <div class="col col-tz">
+    <div class="col-title">Ваше ТЗ</div>
+    <div class="items" id="tz"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn-check" onclick="check()">Проверить ТЗ</button>
+  <button class="btn-reset" onclick="init()">Заново</button>
+</div>
+<div class="result" id="result"></div>
+<p class="hint">Правильных пунктов — 8. Лишние пункты — это избыточные требования, которые не относятся к предмету обследования.</p>
+
+<script>
+const ITEMS = [
+  { id: 1, text: "Объект экспертизы: наименование, заводской номер, инвентарный номер, регистрационный номер ОПО.", good: true, why: "Идентификация объекта — основа ТЗ." },
+  { id: 2, text: "Состав оборудования, входящего в объект экспертизы.", good: true, why: "Без перечня оборудования невозможно определить объем работ." },
+  { id: 3, text: "Перечень имеющейся технической документации (паспорт, руководство по эксплуатации, проектная и исполнительная документация, акты ремонтов, предыдущие заключения ЭПБ).", good: true, why: "Эксперт должен понимать, с чем будет работать." },
+  { id: 4, text: "Объем необходимых работ: осмотр, неразрушающий контроль, оценка остаточного ресурса.", good: true, why: "Объем работ определяет стоимость и сроки." },
+  { id: 5, text: "Логистика: место проведения работ, порядок доступа на объект, пропускной режим, сопровождение.", good: true, why: "Организационные детали без ТЗ превращаются в сюрпризы." },
+  { id: 6, text: "Сроки выполнения работ и срок передачи заключения.", good: true, why: "Без сроков невозможно контролировать подрядчика." },
+  { id: 7, text: "Требования к заключению: формат, состав выводов по каждому объекту, сроки безопасной эксплуатации.", good: true, why: "Формат заключения согласуют до договора." },
+  { id: 8, text: "Ответственный за сопровождение экспертов на объекте.", good: true, why: "Назначается до приезда экспертов." },
+  { id: 9, text: "Требование провести ЭПБ дистанционно по фото.", good: false, why: "Прямое нарушение ФНП № 420. Заключение исключат из реестра." },
+  { id: 10, text: "Гарантия положительного вывода до диагностики.", good: false, why: "Признак необъективной экспертизы. Заключение могут аннулировать." },
+  { id: 11, text: "Требование выдать заключение без осмотра оборудования.", good: false, why: "Нарушение порядка проведения ЭПБ." },
+  { id: 12, text: "Обязанность подрядчика внести заключение в реестр вместо заказчика.", good: false, why: "По регламенту заявление через Госуслуги подает заказчик." }
+];
+
+let selected = new Set();
+let checked = false;
+
+const $ = id => document.getElementById(id);
+const pool = $('pool'), tz = $('tz'), resultEl = $('result');
+
+function init() {
+  selected = new Set(); checked = false;
+  resultEl.textContent = ''; resultEl.className = 'result';
+  render();
+}
+
+function render() {
+  pool.innerHTML = ''; tz.innerHTML = '';
+  ITEMS.forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'item';
+    if (selected.has(item.id)) el.classList.add('selected');
+    if (checked) {
+      el.classList.add('revealed');
+      if (item.good && selected.has(item.id)) { el.classList.add('ok'); }
+      if (item.good && !selected.has(item.id)) { el.classList.add('missed'); }
+      if (!item.good && selected.has(item.id)) { el.classList.add('bad'); }
+    }
+    el.innerHTML = `<span class="flag"></span>${item.text}<div class="why">${item.why}</div>`;
+    if (checked) {
+      if (item.good && selected.has(item.id)) el.querySelector('.flag').textContent = '✓';
+      if (item.good && !selected.has(item.id)) el.querySelector('.flag').textContent = '!';
+      if (!item.good && selected.has(item.id)) el.querySelector('.flag').textContent = '✗';
+      if (!item.good && !selected.has(item.id)) el.querySelector('.flag').textContent = '';
+    }
+    el.onclick = () => {
+      if (checked) { el.classList.toggle('revealed'); return; }
+      if (selected.has(item.id)) selected.delete(item.id); else selected.add(item.id);
+      render();
+    };
+    (selected.has(item.id) ? tz : pool).appendChild(el);
+  });
+  if (!tz.children.length) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'color:#b0bec5;font-size:.78rem;text-align:center;padding:20px;';
+    empty.textContent = 'Нажмите на пункт слева, чтобы добавить его в ТЗ.';
+    tz.appendChild(empty);
+  }
+}
+
+function check() {
+  if (checked) return;
+  checked = true;
+  render();
+  const good = ITEMS.filter(i => i.good);
+  const selectedGood = good.filter(i => selected.has(i.id)).length;
+  const selectedBad = ITEMS.filter(i => !i.good && selected.has(i.id)).length;
+  const missed = good.filter(i => !selected.has(i.id)).length;
+  const pct = Math.round(selectedGood / good.length * 100);
+  let msg = `Включено правильных: ${selectedGood} из ${good.length} (${pct}%).`;
+  if (selectedBad) msg += ` Лишних: ${selectedBad}.`;
+  if (missed) msg += ` Пропущено: ${missed}.`;
+  resultEl.textContent = msg;
+  resultEl.className = 'result ' + (pct >= 85 && !selectedBad ? 'good' : pct >= 60 ? 'mid' : 'bad');
+}
+
+init();
+</script>
+</body>
+</html>
