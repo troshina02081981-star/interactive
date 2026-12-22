@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Регистрация заключения ЭПБ через Госуслуги</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #2c3e50; padding: 16px; }
+  h1 { text-align: center; font-size: 1.05rem; margin-bottom: 2px; color: #34495e; font-weight: 600; }
+  .sub { text-align: center; color: #95a5a6; font-size: .75rem; margin-bottom: 14px; }
+
+  .stage { max-width: 620px; margin: 0 auto; }
+
+  .steps { display: flex; gap: 4px; margin-bottom: 14px; }
+  .step { flex: 1; height: 6px; border-radius: 3px; background: #e8ecef; transition: background .2s; }
+  .step.done { background: #8fbf9f; }
+  .step.fail { background: #d99a9a; }
+  .step.cur { background: #a8c4dc; }
+
+  .screen {
+    background: #fff; border: 1.5px solid #a8c4dc; border-radius: 12px;
+    padding: 18px 20px; box-shadow: 0 2px 10px rgba(44,62,80,.07);
+    margin-bottom: 14px;
+  }
+  .screen .label { font-size: .6rem; text-transform: uppercase; color: #b0bec5; letter-spacing: .4px; margin-bottom: 6px; }
+  .screen h2 { font-size: .95rem; font-weight: 600; color: #34495e; margin-bottom: 8px; }
+  .screen p { font-size: .85rem; line-height: 1.45; color: #5d6d7e; margin-bottom: 10px; }
+
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .opt {
+    padding: 11px 14px; border-radius: 9px; border: 1.5px solid #d5dde3; background: #fff;
+    font-size: .82rem; line-height: 1.35; cursor: pointer; font-family: inherit;
+    text-align: left; transition: all .15s; display: flex; align-items: center; gap: 10px;
+  }
+  .opt:hover { border-color: #a8c4dc; background: #f7fafc; transform: translateX(2px); }
+  .opt .num {
+    flex: 0 0 24px; height: 24px; border-radius: 50%; background: #eef3f8; color: #5d7a9e;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .75rem;
+  }
+  .opt.correct { border-color: #8fbf9f; background: #f3faf5; }
+  .opt.correct .num { background: #8fbf9f; color: #fff; }
+  .opt.wrong { border-color: #d99a9a; background: #fdf5f5; }
+  .opt.wrong .num { background: #d99a9a; color: #fff; }
+  .opt:disabled { cursor: default; transform: none; opacity: .7; }
+
+  .feedback { border-radius: 10px; padding: 12px 14px; font-size: .82rem; line-height: 1.45; margin-bottom: 12px; display: none; }
+  .feedback.visible { display: block; }
+  .feedback.good { background: #f3faf5; border: 1px solid #c0dcc8; color: #3d6b4f; }
+  .feedback.bad { background: #fdf5f5; border: 1px solid #e0c0c0; color: #8a4a4a; }
+  .feedback .head { font-weight: 700; margin-bottom: 4px; }
+
+  .btn-next {
+    display: none; margin: 0 auto; padding: 10px 24px; border-radius: 9px; border: none;
+    background: #8fb8d8; color: #fff; font-size: .85rem; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: transform .12s;
+  }
+  .btn-next.visible { display: block; }
+  .btn-next:hover { transform: translateY(-1px); }
+
+  .result { text-align: center; font-size: 1rem; font-weight: 600; margin-top: 14px; }
+  .result.good { color: #6aa37d; } .result.mid { color: #c9a86a; } .result.bad { color: #c97a7a; }
+
+  .btn-reset {
+    display: none; margin: 12px auto 0; padding: 8px 18px; border-radius: 8px; border: none;
+    background: #e8ecef; color: #5d6d7e; font-size: .8rem; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .btn-reset.visible { display: block; }
+
+  .hint { text-align: center; color: #b0bec5; font-size: .7rem; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1>Регистрация заключения ЭПБ через Госуслуги</h1>
+<p class="sub">Пройдите путь заказчика: от проверки заключения до внесения в реестр Ростехнадзора.</p>
+
+<div class="stage">
+  <div class="steps" id="steps"></div>
+  <div class="screen" id="screen">
+    <div class="label" id="label">Шаг</div>
+    <h2 id="title"></h2>
+    <p id="desc"></p>
+    <div class="options" id="options"></div>
+  </div>
+  <div class="feedback" id="feedback"><div class="head" id="fbHead"></div><div id="fbText"></div></div>
+  <button class="btn-next" id="btnNext" onclick="next()">Далее →</button>
+  <div class="result" id="result"></div>
+  <button class="btn-reset" id="btnReset" onclick="init()">Начать заново</button>
+  <p class="hint">Всего 6 шагов. На каждом — выбор действия. Ошибка не блокирует переход, но снижает итоговый балл.</p>
+</div>
+
+<script>
+const STEPS = [
+  {
+    label: "Шаг 1. Проверка заключения",
+    title: "Что проверить до подачи?",
+    desc: "Заключение подписано. Вы готовите его к подаче через Госуслуги. С чего начинаете?",
+    options: [
+      { text: "Сверю реквизиты: наименование объекта, заводские номера, регистрационный номер ОПО, данные экспертной организации и экспертов.", correct: true, why: "Расхождения в реквизитах — красный флаг. Проверка до подачи экономит время." },
+      { text: "Сразу загружу файл на Госуслуги — реквизиты проверит система.", correct: false, why: "Система не сверяет содержание. Ошибки в реквизитах приведут к отказу во внесении." },
+      { text: "Проверю только подпись руководителя экспертной организации.", correct: false, why: "Подписи недостаточно. Нужна полная сверка реквизитов и содержания." }
+    ]
+  },
+  {
+    label: "Шаг 2. Проверка лицензии и экспертов",
+    title: "Как убедиться, что заключение имеет силу?",
+    desc: "Вы уже проверили реквизиты. Следующий шаг — убедиться, что экспертная организация и эксперты вправе проводить эту экспертизу.",
+    options: [
+      { text: "Проверю лицензию экспертной организации на дату подписания и сверю экспертов по реестру аттестованных экспертов Ростехнадзора.", correct: true, why: "Лицензия должна действовать на дату подписания, категория и область аттестации — покрывать ваш объект." },
+      { text: "Достаточно копии лицензии, которую приложил подрядчик.", correct: false, why: "Копия не подтверждает действие лицензии на дату подписания. Проверяйте по реестру." },
+      { text: "Проверю только опыт экспертной организации.", correct: false, why: "Опыт — плюс, но без действующей лицензии и аттестации заключение не имеет силы." }
+    ]
+  },
+  {
+    label: "Шаг 3. Подготовка пакета",
+    title: "Что загрузить на Госуслуги?",
+    desc: "Вы готовите электронный пакет для подачи заявления о внесении заключения в реестр.",
+    options: [
+      { text: "Заключение ЭПБ с приложениями (акты обследований, протоколы испытаний) и заявление, подписанное усиленной квалифицированной электронной подписью.", correct: true, why: "Заявление подается в виде электронного документа, подписанного УКЭП, через Единый портал." },
+      { text: "Только заключение, без приложений.", correct: false, why: "Приложения — часть заключения. Неполный пакет — основание для отказа." },
+      { text: "Заключение и устное подтверждение по телефону.", correct: false, why: "Устное подтверждение не заменяет электронный документ с УКЭП." }
+    ]
+  },
+  {
+    label: "Шаг 4. Подача заявления",
+    title: "Кто подает заявление?",
+    desc: "Пакет готов. Вы открываете Госуслуги.",
+    options: [
+      { text: "Заказчик подает заявление через Единый портал госуслуг, подписывает УКЭП и отслеживает статус.", correct: true, why: "По регламенту заявление подает заказчик. Подрядчик может лишь подготовить электронный пакет файлов." },
+      { text: "Подрядчик подает заявление вместо заказчика.", correct: false, why: "Подрядчик не вправе подать заявление за заказчика. Это делает заказчик." },
+      { text: "Заявление подается только бумажным письмом в территориальный орган.", correct: false, why: "Заявления подаются в электронном виде через Единый портал с УКЭП." }
+    ]
+  },
+  {
+    label: "Шаг 5. Контроль статуса",
+    title: "Что делать после подачи?",
+    desc: "Заявление отправлено. Вы ждете решения.",
+    options: [
+      { text: "Отслеживать статус в личном кабинете и контролировать 90-дневный срок внесения в реестр.", correct: true, why: "Без регистрации заключение не имеет силы. Контроль срока — обязанность заказчика." },
+      { text: "Ждать уведомления по почте.", correct: false, why: "Уведомление приходит в личный кабинет. Почта — не канал контроля." },
+      { text: "Считать заключение действующим с даты подписания.", correct: false, why: "Заключение применяется только с даты внесения в реестр, а не с даты подписания." }
+    ]
+  },
+  {
+    label: "Шаг 6. Результат",
+    title: "Заключение внесено в реестр. Что дальше?",
+    desc: "Вы получили уведомление о внесении. Проверьте, что все корректно.",
+    options: [
+      { text: "Сохранить выгрузку из реестра, обновить реестр оборудования и учесть срок в графике следующей ЭПБ.", correct: true, why: "Результат ЭПБ — основание для планирования следующей экспертизы и обновления реестра." },
+      { text: "Подшить заключение в папку и забыть до следующей проверки.", correct: false, why: "Заключение — основание для планирования. Без обновления реестра срок можно пропустить." },
+      { text: "Передать оригинал подрядчику на хранение.", correct: false, why: "Оригинал — собственность заказчика. Подрядчику передавать не нужно." }
+    ]
+  }
+];
+
+let idx = 0, answered = false, results = [];
+const $ = id => document.getElementById(id);
+const stepsEl = $('steps'), labelEl = $('label'), titleEl = $('title'), descEl = $('desc'),
+      optionsEl = $('options'), feedback = $('feedback'), fbHead = $('fbHead'), fbText = $('fbText'),
+      btnNext = $('btnNext'), resultEl = $('result'), btnReset = $('btnReset'), screenEl = $('screen');
+
+function init() {
+  idx = 0; answered = false; results = [];
+  resultEl.textContent = ''; resultEl.className = 'result';
+  btnReset.classList.remove('visible');
+  feedback.classList.remove('visible');
+  btnNext.classList.remove('visible');
+  screenEl.style.display = 'block';   // <-- возвращаем экран
+  renderSteps();
+  renderStep();
+}
+
+function renderSteps() {
+  stepsEl.innerHTML = '';
+  STEPS.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'step' + (i < results.length ? (results[i].ok ? ' done' : ' fail') : (i === idx ? ' cur' : ''));
+    stepsEl.appendChild(d);
+  });
+}
+
+function renderStep() {
+  if (idx >= STEPS.length) { finish(); return; }
+  const s = STEPS[idx];
+  labelEl.textContent = s.label;
+  titleEl.textContent = s.title;
+  descEl.textContent = s.desc;
+  optionsEl.innerHTML = '';
+  s.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = `<span class="num">${i + 1}</span><span>${opt.text}</span>`;
+    btn.onclick = () => choose(i);
+    optionsEl.appendChild(btn);
+  });
+  feedback.classList.remove('visible');
+  btnNext.classList.remove('visible');
+  renderSteps();
+}
+
+function choose(i) {
+  if (answered) return;
+  answered = true;
+  const s = STEPS[idx];
+  const opt = s.options[i];
+  const ok = opt.correct;
+  results.push({ ok, why: opt.why, text: opt.text });
+
+  [...optionsEl.children].forEach((el, j) => {
+    el.disabled = true;
+    if (j === i) el.classList.add(opt.correct ? 'correct' : 'wrong');
+    if (s.options[j].correct && j !== i) el.classList.add('correct');
+  });
+
+  feedback.className = 'feedback visible ' + (ok ? 'good' : 'bad');
+  fbHead.textContent = ok ? 'Верно' : 'Неверно';
+  fbText.textContent = opt.why;
+  renderSteps();
+  btnNext.textContent = idx + 1 < STEPS.length ? 'Далее →' : 'Итог';
+  btnNext.classList.add('visible');
+}
+
+function next() {
+  if (!answered) return;
+  answered = false;
+  idx++;
+  if (idx >= STEPS.length) finish();
+  else renderStep();
+}
+
+function finish() {
+  screenEl.style.display = 'none';
+  feedback.classList.remove('visible');
+  btnNext.classList.remove('visible');
+  const correct = results.filter(r => r.ok).length;
+  const pct = Math.round(correct / results.length * 100);
+  resultEl.textContent = `Правильно: ${correct} из ${results.length} (${pct}%).`;
+  resultEl.className = 'result ' + (pct >= 85 ? 'good' : pct >= 60 ? 'mid' : 'bad');
+  btnReset.classList.add('visible');
+}
+
+init();
+</script>
+</body>
+</html>
