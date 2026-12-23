@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тренажер: Конфликт документов ПБ</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #ffffff;
+    color: #1f2937;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px 14px 32px; }
+
+  h1 {
+    font-size: 1.15rem;
+    margin: 0 0 10px;
+    font-weight: 700;
+  }
+
+  .progress-bar {
+    height: 6px;
+    background: #e5e7eb;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: #0f766e;
+    width: 0%;
+    transition: width .25s ease;
+  }
+
+  .card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: #ffffff;
+  }
+
+  .case-title { font-size: 0.98rem; font-weight: 600; margin: 0 0 8px; }
+
+  .doc-list { list-style: none; padding: 0; margin: 0 0 10px; }
+  .doc-list li {
+    padding: 6px 10px;
+    border-left: 3px solid #0f766e;
+    background: #fafafa;
+    margin-bottom: 5px;
+    border-radius: 0 6px 6px 0;
+    font-size: 0.9rem;
+  }
+  .doc-list li b { color: #0f766e; }
+
+  .question { font-weight: 600; margin: 10px 0 8px; font-size: 0.95rem; }
+
+  .options { display: grid; gap: 6px; }
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: 7px;
+    cursor: pointer;
+    background: #fff;
+    font-size: 0.9rem;
+    transition: border-color .15s, background .15s;
+  }
+  .option:hover { border-color: #0f766e; background: #f0fdfa; }
+  .option input { margin-top: 2px; accent-color: #0f766e; }
+  .option.correct { border-color: #15803d; background: #f0fdf4; }
+  .option.wrong { border-color: #b91c1c; background: #fef2f2; }
+
+  .feedback {
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: 7px;
+    font-size: 0.88rem;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; }
+  .feedback.err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+
+  .actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+
+  button {
+    font: inherit;
+    padding: 8px 16px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    background: #0f766e;
+    color: #fff;
+  }
+  button:hover { background: #115e59; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  .result { display: none; text-align: center; }
+  .result.show { display: block; }
+  .result h2 { margin: 0 0 6px; font-size: 1.05rem; }
+  .score { font-size: 1.7rem; font-weight: 700; color: #0f766e; margin: 4px 0; }
+  .verdict { color: #6b7280; margin-bottom: 12px; font-size: 0.9rem; }
+  .review { text-align: left; margin-top: 10px; }
+  .review-item {
+    padding: 8px 10px;
+    border-radius: 7px;
+    margin-bottom: 6px;
+    font-size: 0.86rem;
+    border: 1px solid #e5e7eb;
+  }
+  .review-item.ok { background: #f0fdf4; border-color: #bbf7d0; }
+  .review-item.err { background: #fef2f2; border-color: #fecaca; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Тренажер: Конфликт документов при ЭПБ</h1>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="card" id="quizCard">
+    <div class="case-title" id="caseTitle"></div>
+    <ul class="doc-list" id="docList"></ul>
+    <div class="question" id="question"></div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="actions">
+      <button id="nextBtn" disabled>Далее</button>
+    </div>
+  </div>
+
+  <div class="card result" id="resultCard">
+    <h2>Результат</h2>
+    <div class="score" id="score"></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="review" id="review"></div>
+    <div class="actions" style="justify-content:center; margin-top:14px;">
+      <button id="restartBtn">Пройти заново</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const cases = [
+  {
+    title: "Кейс 1. Противоречие по сроку службы",
+    docs: [
+      "<b>Паспорт:</b> срок службы 20 лет, введено в 2005 г.",
+      "<b>РЭ:</b> «расчетный срок службы 25 лет при соблюдении режимов».",
+      "<b>Предыдущее ЭПБ (2019):</b> «продлен до 2028 г.»."
+    ],
+    question: "Какой документ определяет срок службы на 2026 год?",
+    options: [
+      "Паспорт (20 лет)",
+      "РЭ (25 лет)",
+      "Заключение ЭПБ (до 2028 г.)",
+      "Нужно запросить изготовителя"
+    ],
+    correct: 2,
+    explanation: "Продленный срок в действующем заключении ЭПБ имеет силу. РЭ уточняет условия, но не перекрывает паспортные сроки."
+  },
+  {
+    title: "Кейс 2. Разные условия эксплуатации",
+    docs: [
+      "<b>Паспорт:</b> рабочее давление 1,6 МПа.",
+      "<b>РЭ:</b> «допускается кратковременно до 1,8 МПа при температуре до +120 °C».",
+      "<b>ЭПБ:</b> расчет выполнен на 1,6 МПа."
+    ],
+    question: "Можно ли эксплуатировать на 1,8 МПа?",
+    options: [
+      "Да, по РЭ",
+      "Нет, паспорт — основной документ",
+      "Только после новой ЭПБ на 1,8 МПа",
+      "Только при температуре ниже +120 °C"
+    ],
+    correct: 1,
+    explanation: "Паспорт — приоритет; превышение параметров требует отдельного обоснования и новой экспертизы."
+  },
+  {
+    title: "Кейс 3. Противоречие по ресурсу",
+    docs: [
+      "<b>Паспорт:</b> назначенный ресурс 10 000 циклов.",
+      "<b>РЭ:</b> «ресурс 12 000 циклов при нагрузке не выше 80%».",
+      "<b>Факт:</b> наработка 11 000 циклов, нагрузка 95%."
+    ],
+    question: "Что делать?",
+    options: [
+      "Считать ресурс 12 000 (по РЭ)",
+      "Считать ресурс 10 000 (по паспорту), оборудование требует ЭПБ",
+      "Игнорировать, пока не будет аварии",
+      "Запросить изготовителя, но до ответа считать потенциально требующим ЭПБ"
+    ],
+    correct: 3,
+    explanation: "Нужно зафиксировать расхождение, запросить изготовителя/экспертную организацию; до прояснения — считать потенциально требующим ЭПБ."
+  },
+  {
+    title: "Кейс 4. Заключение ЭПБ «не источник срока»",
+    docs: [
+      "<b>Паспорт:</b> срок службы истек в 2020 г.",
+      "<b>РЭ:</b> «срок службы 25 лет»",
+      "<b>ЭПБ (2021):</b> «соответствует требованиям, срок продлен не указан»."
+    ],
+    question: "Можно ли эксплуатировать в 2026 г.?",
+    options: [
+      "Да, ЭПБ подтвердила соответствие",
+      "Нет, срок не продлен — оборудование требует ЭПБ",
+      "Да, если РЭ допускает 25 лет",
+      "Только при снижении нагрузки"
+    ],
+    correct: 1,
+    explanation: "Заключение без продления не дает права эксплуатации за пределами срока."
+  },
+  {
+    title: "Кейс 5. Расхождение реквизитов и идентификации",
+    docs: [
+      "<b>Паспорт:</b> заводской № 12345, год выпуска 2008.",
+      "<b>РЭ:</b> № 12345-А, год 2009.",
+      "<b>ЭПБ:</b> № 12345, год 2008."
+    ],
+    question: "Что делать?",
+    options: [
+      "Принять паспорт как основной",
+      "Считать это опечаткой и продолжить",
+      "Зафиксировать расхождение, запросить изготовителя/экспертную организацию, до прояснения — считать потенциально требующим ЭПБ",
+      "Ориентироваться на ЭПБ"
+    ],
+    correct: 2,
+    explanation: "Паспорт приоритетен, но расхождение в идентификации требует официального подтверждения."
+  },
+  {
+    title: "Кейс 6. Комбинированный конфликт",
+    docs: [
+      "<b>Паспорт:</b> срок 15 лет, введено 2008 (истек 2023).",
+      "<b>РЭ:</b> «при капремонте срок продлевается до 20 лет».",
+      "<b>ЭПБ (2022):</b> «продлен до 2027 г. при условии снижения давления до 1,2 МПа».",
+      "<b>Факт:</b> работа на 1,5 МПа."
+    ],
+    question: "Что делать?",
+    options: [
+      "Продолжать, срок продлен до 2027",
+      "Снизить давление до 1,2 МПа или остановить",
+      "Считать срок истекшим (паспорт)",
+      "Запросить изготовителя"
+    ],
+    correct: 1,
+    explanation: "Условие продления не выполнено — заключение действует только при соблюдении ограничений."
+  }
+];
+
+let current = 0, score = 0, answered = false;
+const answers = [];
+
+const caseTitle = document.getElementById("caseTitle");
+const docList = document.getElementById("docList");
+const questionEl = document.getElementById("question");
+const optionsEl = document.getElementById("options");
+const feedbackEl = document.getElementById("feedback");
+const nextBtn = document.getElementById("nextBtn");
+const progressFill = document.getElementById("progressFill");
+const quizCard = document.getElementById("quizCard");
+const resultCard = document.getElementById("resultCard");
+const scoreEl = document.getElementById("score");
+const verdictEl = document.getElementById("verdict");
+const reviewEl = document.getElementById("review");
+const restartBtn = document.getElementById("restartBtn");
+
+function renderCase() {
+  answered = false;
+  const c = cases[current];
+  caseTitle.textContent = c.title;
+  docList.innerHTML = c.docs.map(d => `<li>${d}</li>`).join("");
+  questionEl.textContent = c.question;
+  optionsEl.innerHTML = "";
+  feedbackEl.className = "feedback";
+  feedbackEl.textContent = "";
+  nextBtn.disabled = true;
+  nextBtn.textContent = current === cases.length - 1 ? "Результат" : "Далее";
+
+  c.options.forEach((opt, idx) => {
+    const label = document.createElement("label");
+    label.className = "option";
+    label.innerHTML = `<input type="radio" name="opt" value="${idx}"><span>${opt}</span>`;
+    label.addEventListener("click", () => selectOption(idx));
+    optionsEl.appendChild(label);
+  });
+
+  progressFill.style.width = (current / cases.length * 100) + "%";
+}
+
+function selectOption(idx) {
+  if (answered) return;
+  answered = true;
+  const c = cases[current];
+  const isCorrect = idx === c.correct;
+  if (isCorrect) score++;
+  answers.push({ caseIndex: current, selected: idx, correct: isCorrect });
+
+  optionsEl.querySelectorAll(".option").forEach((el, i) => {
+    el.style.pointerEvents = "none";
+    if (i === c.correct) el.classList.add("correct");
+    if (i === idx && !isCorrect) el.classList.add("wrong");
+  });
+
+  feedbackEl.className = "feedback show " + (isCorrect ? "ok" : "err");
+  feedbackEl.innerHTML = (isCorrect ? "Верно. " : "Неверно. ") + c.explanation;
+  nextBtn.disabled = false;
+  progressFill.style.width = ((current + 1) / cases.length * 100) + "%";
+}
+
+nextBtn.addEventListener("click", () => {
+  if (current < cases.length - 1) { current++; renderCase(); }
+  else showResult();
+});
+
+function showResult() {
+  quizCard.style.display = "none";
+  resultCard.classList.add("show");
+  scoreEl.textContent = `${score} / ${cases.length}`;
+
+  let verdict = "";
+  if (score === cases.length) verdict = "Материал усвоен полностью. Алгоритм приоритетов применяется верно.";
+  else if (score >= 4) verdict = "Материал усвоен частично. Повторите приоритеты документов и условные продления.";
+  else verdict = "Требуется повторное обучение: алгоритм фиксации расхождений и приоритета паспорта.";
+  verdictEl.textContent = verdict;
+
+  reviewEl.innerHTML = answers.map(a => {
+    const c = cases[a.caseIndex];
+    const cls = a.correct ? "ok" : "err";
+    const mark = a.correct ? "Верно" : "Неверно";
+    return `<div class="review-item ${cls}">
+      <b>${mark}: ${c.title}</b><br>
+      Ваш ответ: ${c.options[a.selected]}<br>
+      ${a.correct ? "" : `Правильный ответ: ${c.options[c.correct]}<br>`}
+      <span style="color:#6b7280;">${c.explanation}</span>
+    </div>`;
+  }).join("");
+}
+
+restartBtn.addEventListener("click", () => {
+  current = 0; score = 0; answers.length = 0;
+  resultCard.classList.remove("show");
+  quizCard.style.display = "block";
+  renderCase();
+});
+
+renderCase();
+</script>
+</body>
+</html>
