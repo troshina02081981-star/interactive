@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Конструктор ТЗ: зона ответственности заказчика</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #fff;
+    color: #1f2937;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 10px 12px 24px; }
+
+  .toggle {
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid #0f766e;
+    background: #f0fdfa;
+    color: #0f766e;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .toggle:hover { background: #ccfbf1; }
+  .toggle .arrow { transition: transform .2s; }
+  .toggle.open .arrow { transform: rotate(90deg); }
+
+  #constructor { display: none; }
+  #constructor.show { display: block; }
+
+  .progress-bar { height: 4px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
+  .progress-fill { height: 100%; background: #0f766e; width: 0%; transition: width .2s; }
+
+  fieldset {
+    border: 1px solid #e5e7eb;
+    border-radius: 7px;
+    padding: 6px 10px 8px;
+    margin: 0 0 7px;
+  }
+  legend { font-weight: 600; font-size: 12px; padding: 0 4px; color: #0f766e; }
+
+  label { display: block; font-size: 11px; font-weight: 600; margin: 5px 0 2px; }
+  .req::after { content: " *"; color: #b91c1c; }
+
+  input, textarea, select {
+    width: 100%;
+    font: inherit;
+    font-size: 12px;
+    padding: 4px 6px;
+    border: 1px solid #d1d5db;
+    border-radius: 5px;
+    background: #fff;
+    color: #1f2937;
+  }
+  textarea { min-height: 72px; resize: vertical; }
+  input:focus, textarea:focus { outline: 1px solid #0f766e; border-color: #0f766e; }
+
+  .missing { border-color: #b91c1c !important; background: #fef2f2; }
+  .err-hint { font-size: 10px; color: #b91c1c; margin-top: 1px; display: none; }
+  .err-hint.show { display: block; }
+
+  .actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+  button.action {
+    font: inherit; font-size: 12px; font-weight: 600;
+    padding: 6px 12px; border-radius: 5px; border: 1px solid transparent;
+    cursor: pointer;
+  }
+  .primary { background: #0f766e; color: #fff; }
+  .primary:hover { background: #115e59; }
+  .secondary { background: #fff; border-color: #d1d5db; color: #1f2937; }
+  .secondary:hover { background: #f9fafb; }
+
+  .summary {
+    margin-top: 8px; padding: 6px 8px; border-radius: 5px;
+    font-size: 11px; display: none;
+  }
+  .summary.show { display: block; }
+  .summary.err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+  .summary.ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; }
+
+  #output {
+    margin-top: 10px; padding: 8px; border: 1px solid #e5e7eb; border-radius: 7px;
+    background: #fafafa; font-size: 11px; white-space: pre-wrap; display: none;
+    min-height: 120px;
+  }
+  #output.show { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <button type="button" class="toggle" id="toggleBtn">
+    <span>Конструктор ТЗ: зона ответственности заказчика</span>
+    <span class="arrow">▶</span>
+  </button>
+
+  <div id="constructor">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+    <form id="tzForm" novalidate>
+      <fieldset>
+        <legend>1. Общие сведения</legend>
+        <label class="req" for="org">Заказчик</label>
+        <input type="text" id="org" data-req>
+        <label class="req" for="object">Объект / оборудование</label>
+        <input type="text" id="object" data-req>
+        <label class="req" for="regnum">Рег. / заводской номер</label>
+        <input type="text" id="regnum" data-req>
+      </fieldset>
+
+      <fieldset>
+        <legend>2. Документы</legend>
+        <label class="req" for="docs">Перечень</label>
+        <textarea id="docs" data-req placeholder="Паспорт, РЭ, ЭПБ, протоколы..."></textarea>
+        <label class="req" for="docsDate">Срок предоставления</label>
+        <input type="date" id="docsDate" data-req>
+      </fieldset>
+
+      <fieldset>
+        <legend>3. Доступ к оборудованию</legend>
+        <label class="req" for="accessDate">Дата открытия доступа</label>
+        <input type="date" id="accessDate" data-req>
+        <label class="req" for="accessCond">Условия</label>
+        <textarea id="accessCond" data-req placeholder="Остановка, наряд-допуск, вскрытие..."></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend>4. Устранение дефектов</legend>
+        <label class="req" for="defectTerm">Срок</label>
+        <input type="text" id="defectTerm" data-req placeholder="30 дней с даты ведомости">
+        <label class="req" for="defectWho">Ответственный</label>
+        <input type="text" id="defectWho" data-req>
+      </fieldset>
+
+      <fieldset>
+        <legend>5. Контактное лицо</legend>
+        <label class="req" for="contactName">ФИО</label>
+        <input type="text" id="contactName" data-req>
+        <label class="req" for="contactRole">Должность</label>
+        <input type="text" id="contactRole" data-req>
+        <label class="req" for="contactPhone">Телефон</label>
+        <input type="text" id="contactPhone" data-req>
+        <label for="contactEmail">Email</label>
+        <input type="text" id="contactEmail">
+      </fieldset>
+
+      <fieldset>
+        <legend>6. Сроки и этапы</legend>
+        <label class="req" for="expertDate">Привлечение экспертной организации</label>
+        <input type="date" id="expertDate" data-req>
+        <label class="req" for="stopDate">Плановая остановка</label>
+        <input type="date" id="stopDate" data-req>
+        <label for="notes">Доп. условия</label>
+        <textarea id="notes" placeholder="Ограничения, съемка..."></textarea>
+      </fieldset>
+    </form>
+
+    <div class="actions">
+      <button type="button" class="action secondary" id="clearBtn">Очистить</button>
+      <button type="button" class="action primary" id="checkBtn">Проверить и сформировать</button>
+    </div>
+
+    <div class="summary" id="summary"></div>
+    <div id="output"></div>
+  </div>
+</div>
+
+<script>
+const toggleBtn = document.getElementById("toggleBtn");
+const constructor = document.getElementById("constructor");
+
+toggleBtn.addEventListener("click", () => {
+  toggleBtn.classList.toggle("open");
+  constructor.classList.toggle("show");
+});
+
+const form = document.getElementById("tzForm");
+const reqFields = Array.from(document.querySelectorAll("[data-req]"));
+const summary = document.getElementById("summary");
+const output = document.getElementById("output");
+const progressFill = document.getElementById("progressFill");
+
+function updateProgress() {
+  const filled = reqFields.filter(f => f.value.trim() !== "").length;
+  progressFill.style.width = (filled / reqFields.length * 100) + "%";
+}
+
+function clearHighlights() {
+  reqFields.forEach(f => f.classList.remove("missing"));
+  document.querySelectorAll(".err-hint").forEach(e => e.remove());
+}
+
+function validate() {
+  clearHighlights();
+  const missing = [];
+  reqFields.forEach(f => {
+    if (f.value.trim() === "") {
+      f.classList.add("missing");
+      const hint = document.createElement("div");
+      hint.className = "err-hint show";
+      hint.textContent = "Обязательное поле";
+      f.insertAdjacentElement("afterend", hint);
+      const label = document.querySelector(`label[for="${f.id}"]`);
+      missing.push(label ? label.textContent.replace(" *", "") : f.id);
+    }
+  });
+
+  if (missing.length > 0) {
+    summary.className = "summary show err";
+    summary.innerHTML = "Не заполнены: " + missing.join(", ") + ".";
+    output.className = "";
+    return false;
+  }
+
+  summary.className = "summary show ok";
+  summary.textContent = "Все обязательные пункты заполнены.";
+  return true;
+}
+
+function val(id) { return document.getElementById(id).value.trim(); }
+
+function buildOutput() {
+  output.textContent =
+`ТЕХНИЧЕСКОЕ ЗАДАНИЕ
+на проведение экспертизы промышленной безопасности
+(зона ответственности заказчика)
+
+1. Общие сведения
+Заказчик: ${val("org")}
+Объект: ${val("object")}
+Рег. / заводской номер: ${val("regnum")}
+
+2. Документы
+Перечень: ${val("docs")}
+Срок предоставления: ${val("docsDate")}
+
+3. Доступ к оборудованию
+Дата открытия: ${val("accessDate")}
+Условия: ${val("accessCond")}
+
+4. Устранение дефектов
+Срок: ${val("defectTerm")}
+Ответственный: ${val("defectWho")}
+
+5. Контактное лицо
+ФИО: ${val("contactName")}
+Должность: ${val("contactRole")}
+Телефон: ${val("contactPhone")}
+Email: ${val("contactEmail") || "не указан"}
+
+6. Сроки и этапы
+Привлечение экспертной организации: ${val("expertDate")}
+Плановая остановка: ${val("stopDate")}
+Доп. условия: ${val("notes") || "не указаны"}`;
+  output.className = "show";
+}
+
+document.getElementById("checkBtn").addEventListener("click", () => {
+  if (validate()) buildOutput();
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  form.reset();
+  clearHighlights();
+  summary.className = "summary";
+  output.className = "";
+  output.textContent = "";
+  updateProgress();
+});
+
+form.addEventListener("input", updateProgress);
+updateProgress();
+</script>
+</body>
+</html>
