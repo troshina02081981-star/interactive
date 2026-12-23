@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Генератор чек-листа проверки заключения ЭПБ</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #fff; color: #0f172a; font-size: 12px; line-height: 1.35; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 12px 14px 28px; }
+  h1 { font-size: 1rem; margin: 0 0 2px; font-weight: 700; color: #0369a1; }
+  .lead { color: #64748b; font-size: 11px; margin: 0 0 10px; }
+  .panel { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; background: #fff; }
+  .panel h2 { font-size: 11.5px; margin: 0 0 6px; color: #0369a1; font-weight: 700; }
+  label { display: block; font-size: 11px; font-weight: 600; margin: 5px 0 2px; }
+  input[type="text"] { width: 100%; font: inherit; font-size: 11.5px; padding: 5px 7px; border: 1px solid #cbd5e1; border-radius: 5px; background: #fff; color: #0f172a; }
+  input:focus { outline: 1px solid #0369a1; border-color: #0369a1; }
+  .group-box { border: 1px solid #e2e8f0; border-radius: 7px; padding: 6px 8px; margin-bottom: 6px; background: #fafafa; }
+  .group-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .group-head input { flex: 1; font-weight: 700; color: #0369a1; }
+  .remove { background: #fff; border: 1px solid #fecaca; color: #b91c1c; font-size: 11px; padding: 3px 7px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+  .remove:hover { background: #fef2f2; }
+  .items-toggle { display: inline-block; margin-top: 5px; font-size: 10.5px; color: #0369a1; background: none; border: none; cursor: pointer; padding: 0; }
+  .items-toggle:hover { text-decoration: underline; }
+  .items-list { margin-top: 5px; display: none; padding-left: 6px; border-left: 2px solid #e2e8f0; }
+  .items-list.show { display: block; }
+  .item-row { display: flex; gap: 6px; align-items: center; margin: 3px 0; }
+  .item-row input[type="text"] { flex: 1; }
+  .item-row .flag-wrap { display: flex; align-items: center; gap: 4px; font-size: 10px; color: #64748b; white-space: nowrap; }
+  .item-row .flag-wrap input { width: auto; accent-color: #b91c1c; }
+  .add-btn { background: #f0f9ff; border: 1px dashed #7dd3fc; color: #0369a1; font-size: 10.5px; padding: 3px 8px; border-radius: 5px; cursor: pointer; margin-top: 4px; }
+  .add-btn:hover { background: #e0f2fe; }
+  .actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
+  button.primary { background: #0369a1; color: #fff; border: none; font: inherit; font-size: 11.5px; font-weight: 600; padding: 6px 12px; border-radius: 5px; cursor: pointer; }
+  button.primary:hover { background: #075985; }
+  button.secondary { background: #fff; border: 1px solid #cbd5e1; color: #0f172a; font: inherit; font-size: 11.5px; font-weight: 600; padding: 6px 12px; border-radius: 5px; cursor: pointer; }
+  button.secondary:hover { background: #f8fafc; }
+  button.green { background: #15803d; color: #fff; border: none; font: inherit; font-size: 11.5px; font-weight: 600; padding: 6px 12px; border-radius: 5px; cursor: pointer; }
+  button.green:hover { background: #166534; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .preview { margin-top: 12px; padding: 16px 18px; border: 1px solid #bae6fd; border-radius: 8px; background: #f0f9ff; display: none; }
+  .preview.show { display: block; }
+  .preview h3 { font-size: 14px; margin: 0 0 8px; text-align: center; }
+  .preview .meta { font-size: 11.5px; color: #475569; margin-bottom: 10px; }
+  .preview h4 { font-size: 12px; margin: 10px 0 4px; color: #0369a1; border-bottom: 1px solid #bae6fd; padding-bottom: 2px; }
+  .preview .chk { font-size: 11.5px; margin: 3px 0; }
+  .preview .chk .box { display: inline-block; width: 11px; height: 11px; border: 1px solid #64748b; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .preview .flag { color: #b91c1c; font-size: 10.5px; margin-left: 4px; }
+  .preview .sign { margin-top: 14px; font-size: 11.5px; }
+  .notice { margin-top: 8px; font-size: 11px; color: #b45309; display: none; }
+  .notice.show { display: block; }
+  @media print {
+    .no-print { display: none !important; }
+    .wrap { max-width: none; padding: 0; margin: 0; }
+    .preview { display: block !important; border: none; background: #fff; padding: 0; margin: 0; }
+    body { font-size: 12pt; background: #fff; }
+    .preview h3 { font-size: 14pt; }
+    .preview h4 { font-size: 12pt; }
+    .preview .chk, .preview .meta, .preview .sign { font-size: 11pt; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="no-print">
+    <h1>Генератор чек-листа проверки заключения ЭПБ</h1>
+    <p class="lead">Редактируйте разделы. Пункты скрыты — откройте нужный раздел, чтобы поправить пункты.</p>
+
+    <div class="panel">
+      <h2>Заголовок и реквизиты</h2>
+      <label for="title">Заголовок чек-листа</label>
+      <input type="text" id="title" value="Чек-лист проверки заключения ЭПБ">
+      <label for="object">Объект проверки</label>
+      <input type="text" id="object" placeholder="Например: заключение ЭПБ парового котла № 12345">
+      <label for="checker">Проверяющий (ФИО, должность)</label>
+      <input type="text" id="checker" placeholder="ФИО, должность">
+    </div>
+
+    <div id="groups"></div>
+
+    <div class="actions">
+      <button type="button" class="secondary" id="addGroupBtn">Добавить раздел</button>
+      <button type="button" class="secondary" id="resetBtn">Сбросить</button>
+      <button type="button" class="primary" id="genBtn">Сформировать чек-лист</button>
+      <button type="button" class="green" id="wordBtn" disabled>Сохранить в Word</button>
+    </div>
+
+    <div class="notice" id="notice"></div>
+  </div>
+
+  <div id="preview" class="preview"></div>
+</div>
+
+<script>
+const DEFAULT_GROUPS = [
+  {
+    title: "1. Реквизиты и идентификация",
+    items: [
+      { text: "Наименование объекта совпадает с паспортом и заявлением", flag: false },
+      { text: "Заводской / инвентарный номер совпадает во всех разделах", flag: false },
+      { text: "Регистрационный номер ОПО совпадает с реестром", flag: false },
+      { text: "Данные экспертной организации совпадают с лицензией и договором", flag: false },
+      { text: "Данные экспертов совпадают с удостоверениями", flag: false },
+      { text: "Нет расхождений в обозначениях между заключением, приложениями и паспортом", flag: false },
+      { text: "Расхождение зафиксировано и запрошено исправление", flag: true }
+    ]
+  },
+  {
+    title: "2. Лицензия экспертной организации",
+    items: [
+      { text: "Лицензия действует на дату подписания", flag: false },
+      { text: "Вид работ в лицензии покрывает объект", flag: false },
+      { text: "Лицензия не приостановлена и не аннулирована", flag: false },
+      { text: "Сведения сверены с реестром лицензий Ростехнадзора", flag: false }
+    ]
+  },
+  {
+    title: "3. Эксперты",
+    items: [
+      { text: "Эксперты включены в реестр аттестованных экспертов Ростехнадзора", flag: false },
+      { text: "Категория аттестации покрывает объект", flag: false },
+      { text: "Область аттестации соответствует типу ТУ / виду работ", flag: false },
+      { text: "Срок действия аттестации не истек", flag: false },
+      { text: "Подписи экспертов соответствуют составу группы из приказа", flag: false }
+    ]
+  },
+  {
+    title: "4. Содержание заключения",
+    items: [
+      { text: "Выводы однозначны, без размытых формулировок", flag: false },
+      { text: "Условия безопасной эксплуатации исполнимы и конкретны", flag: false },
+      { text: "Даты и номера в разделах непротиворечивы", flag: false },
+      { text: "Приложения соответствуют основному тексту", flag: false },
+      { text: "Методы НК и объем работ соответствуют типу ТУ", flag: false },
+      { text: "Нет ссылок на недействующие нормы", flag: false }
+    ]
+  },
+  {
+    title: "5. Фиксация результата",
+    items: [
+      { text: "Сохранена выгрузка из реестра лицензий", flag: false },
+      { text: "Сохранены скриншоты реестра экспертов", flag: false },
+      { text: "Сохранены копии подтверждающих документов", flag: false },
+      { text: "Составлен акт проверки с замечаниями (при наличии)", flag: false },
+      { text: "Замечания направлены экспертной организации", flag: false }
+    ]
+  }
+];
+
+let groups = JSON.parse(JSON.stringify(DEFAULT_GROUPS));
+let lastData = null;
+
+const groupsEl = document.getElementById("groups");
+const preview = document.getElementById("preview");
+const wordBtn = document.getElementById("wordBtn");
+const notice = document.getElementById("notice");
+
+function renderGroups() {
+  groupsEl.innerHTML = "";
+  groups.forEach((group, gi) => {
+    const box = document.createElement("div");
+    box.className = "group-box";
+
+    const head = document.createElement("div");
+    head.className = "group-head";
+
+    const titleInput = document.createElement("input");
+    titleInput.type = "text";
+    titleInput.value = group.title;
+    titleInput.addEventListener("input", e => group.title = e.target.value);
+    head.appendChild(titleInput);
+
+    const delGroup = document.createElement("button");
+    delGroup.className = "remove";
+    delGroup.textContent = "Удалить";
+    delGroup.addEventListener("click", () => {
+      groups.splice(gi, 1);
+      renderGroups();
+    });
+    head.appendChild(delGroup);
+    box.appendChild(head);
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "items-toggle";
+    toggle.textContent = `Показать пункты (${group.items.length}) ▾`;
+    toggle.addEventListener("click", () => {
+      const list = box.querySelector(".items-list");
+      const shown = list.classList.toggle("show");
+      toggle.textContent = shown
+        ? "Скрыть пункты ▴"
+        : `Показать пункты (${group.items.length}) ▾`;
+    });
+    box.appendChild(toggle);
+
+    const list = document.createElement("div");
+    list.className = "items-list";
+
+    group.items.forEach((item, ii) => {
+      const row = document.createElement("div");
+      row.className = "item-row";
+
+      const textInput = document.createElement("input");
+      textInput.type = "text";
+      textInput.value = item.text;
+      textInput.addEventListener("input", e => item.text = e.target.value);
+      row.appendChild(textInput);
+
+      const flagWrap = document.createElement("label");
+      flagWrap.className = "flag-wrap";
+      const flagInput = document.createElement("input");
+      flagInput.type = "checkbox";
+      flagInput.checked = item.flag;
+      flagInput.addEventListener("change", e => item.flag = e.target.checked);
+      flagWrap.appendChild(flagInput);
+      flagWrap.appendChild(document.createTextNode("Красный флаг"));
+      row.appendChild(flagWrap);
+
+      const delItem = document.createElement("button");
+      delItem.className = "remove";
+      delItem.textContent = "×";
+      delItem.title = "Удалить пункт";
+      delItem.addEventListener("click", () => {
+        group.items.splice(ii, 1);
+        renderGroups();
+      });
+      row.appendChild(delItem);
+
+      list.appendChild(row);
+    });
+
+    const addItem = document.createElement("button");
+    addItem.className = "add-btn";
+    addItem.textContent = "+ пункт";
+    addItem.addEventListener("click", () => {
+      group.items.push({ text: "Новый пункт", flag: false });
+      renderGroups();
+      const lists = groupsEl.querySelectorAll(".items-list");
+      if (lists[gi]) {
+        lists[gi].classList.add("show");
+        const btn = groupsEl.children[gi].querySelector(".items-toggle");
+        btn.textContent = "Скрыть пункты ▴";
+      }
+    });
+    list.appendChild(addItem);
+
+    box.appendChild(list);
+    groupsEl.appendChild(box);
+  });
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function buildData() {
+  return {
+    title: document.getElementById("title").value.trim() || "Чек-лист проверки заключения ЭПБ",
+    object: document.getElementById("object").value.trim(),
+    checker: document.getElementById("checker").value.trim(),
+    date: new Date().toLocaleDateString("ru-RU"),
+    groups: JSON.parse(JSON.stringify(groups))
+  };
+}
+
+function buildPreviewHtml(data) {
+  let html = `<h3>${escapeHtml(data.title)}</h3>`;
+  html += `<div class="meta">`;
+  if (data.object) html += `<div><b>Объект проверки:</b> ${escapeHtml(data.object)}</div>`;
+  if (data.checker) html += `<div><b>Проверяющий:</b> ${escapeHtml(data.checker)}</div>`;
+  html += `<div><b>Дата:</b> ${data.date}</div></div>`;
+  data.groups.forEach(group => {
+    html += `<h4>${escapeHtml(group.title)}</h4>`;
+    group.items.forEach(item => {
+      html += `<div class="chk"><span class="box"></span>${escapeHtml(item.text)}`;
+      if (item.flag) html += ` <span class="flag">[красный флаг]</span>`;
+      html += `</div>`;
+    });
+  });
+  html += `<div class="sign">Подпись проверяющего: ____________ / ____________</div>`;
+  return html;
+}
+
+function buildWordHtml(data) {
+  let body = `<h1>${escapeHtml(data.title)}</h1>`;
+  body += `<div class="meta">`;
+  if (data.object) body += `<div><b>Объект проверки:</b> ${escapeHtml(data.object)}</div>`;
+  if (data.checker) body += `<div><b>Проверяющий:</b> ${escapeHtml(data.checker)}</div>`;
+  body += `<div><b>Дата:</b> ${data.date}</div></div>`;
+  data.groups.forEach(group => {
+    body += `<h2>${escapeHtml(group.title)}</h2>`;
+    group.items.forEach(item => {
+      body += `<div class="chk"><span class="box">&#9744;</span> ${escapeHtml(item.text)}`;
+      if (item.flag) body += ` <span class="flag">[красный флаг]</span>`;
+      body += `</div>`;
+    });
+  });
+  body += `<div class="sign">Подпись проверяющего: ____________ / ____________</div>`;
+
+  return `<html xmlns:o='urn:schemas-microsoft-com:office:office'
+      xmlns:w='urn:schemas-microsoft-com:office:word'
+      xmlns='http://www.w3.org/TR/REC-html40'>
+    <head>
+      <meta charset="utf-8">
+      <title>${escapeHtml(data.title)}</title>
+      <style>
+        body { font-family: Arial, sans-serif; font-size: 11pt; color: #000; }
+        h1 { font-size: 14pt; text-align: center; margin: 0 0 10pt; }
+        h2 { font-size: 12pt; color: #0369a1; margin: 12pt 0 4pt; border-bottom: 1px solid #bae6fd; padding-bottom: 2pt; }
+        .meta { font-size: 10.5pt; margin-bottom: 10pt; }
+        .chk { font-size: 11pt; margin: 3pt 0; }
+        .box { font-size: 12pt; margin-right: 4pt; }
+        .flag { color: #b91c1c; font-size: 10pt; margin-left: 4pt; }
+        .sign { margin-top: 16pt; font-size: 11pt; }
+      </style>
+    </head>
+    <body>${body}</body>
+  </html>`;
+}
+
+function buildPreview() {
+  lastData = buildData();
+  preview.innerHTML = buildPreviewHtml(lastData);
+  preview.classList.add("show");
+  wordBtn.disabled = false;
+  notice.classList.remove("show");
+}
+
+document.getElementById("addGroupBtn").addEventListener("click", () => {
+  groups.push({ title: "Новый раздел", items: [{ text: "Новый пункт", flag: false }] });
+  renderGroups();
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  groups = JSON.parse(JSON.stringify(DEFAULT_GROUPS));
+  document.getElementById("title").value = "Чек-лист проверки заключения ЭПБ";
+  document.getElementById("object").value = "";
+  document.getElementById("checker").value = "";
+  preview.innerHTML = "";
+  preview.classList.remove("show");
+  wordBtn.disabled = true;
+  lastData = null;
+  notice.classList.remove("show");
+  renderGroups();
+});
+
+document.getElementById("genBtn").addEventListener("click", buildPreview);
+
+wordBtn.addEventListener("click", () => {
+  try {
+    const data = lastData || buildData();
+    const html = buildWordHtml(data);
+
+    const blob = new Blob(["\ufeff" + html], { type: "application/msword;charset=utf-8" });
+    const fileName = "Чек-лист_ЭПБ.doc";
+
+    if (window.navigator && window.navigator.msSaveOrOpenBlob) {
+      window.navigator.msSaveOrOpenBlob(blob, fileName);
+      return;
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 1500);
+
+    notice.textContent = "Файл сформирован. Если скачивание не началось, откройте страницу через http:// (не file://) или разрешите скачивание.";
+    notice.classList.add("show");
+  } catch (e) {
+    notice.textContent = "Ошибка при сохранении: " + e.message;
+    notice.classList.add("show");
+  }
+});
+
+renderGroups();
+</script>
+</body>
+</html>
