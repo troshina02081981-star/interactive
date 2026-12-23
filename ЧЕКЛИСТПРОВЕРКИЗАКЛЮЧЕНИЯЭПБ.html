@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Чек-лист заключения ЭПБ</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #fff;
+    color: #0f172a;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 10px 12px 24px; }
+  h1 { font-size: 1rem; margin: 0 0 2px; font-weight: 700; color: #0369a1; }
+  .lead { color: #64748b; font-size: 11px; margin: 0 0 10px; }
+
+  .progress-bar {
+    height: 4px; background: #e2e8f0; border-radius: 999px;
+    overflow: hidden; margin-bottom: 8px;
+  }
+  .progress-fill {
+    height: 100%; background: #0369a1; width: 0%;
+    transition: width .2s;
+  }
+
+  .group {
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    padding: 5px 9px 6px;
+    margin: 0 0 6px;
+    background: #fff;
+  }
+  .group-title {
+    font-weight: 700; font-size: 11px;
+    color: #0369a1; margin: 0 0 3px;
+  }
+
+  .item {
+    display: flex; align-items: flex-start; gap: 7px;
+    padding: 3px 5px; border-radius: 5px;
+    cursor: pointer; transition: background .15s;
+  }
+  .item:hover { background: #f0f9ff; }
+  .item.checked { background: #f0fdf4; }
+  .item input {
+    width: 13px; height: 13px; margin-top: 1px;
+    accent-color: #0369a1; flex-shrink: 0;
+  }
+  .item .text { font-size: 11px; }
+  .item .flag {
+    display: inline-block; font-size: 9px;
+    color: #b91c1c; background: #fef2f2;
+    border: 1px solid #fecaca; border-radius: 3px;
+    padding: 0 4px; margin-left: 3px;
+  }
+
+  .summary {
+    margin-top: 8px; padding: 6px 8px; border-radius: 6px;
+    font-size: 11px; display: none;
+  }
+  .summary.show { display: block; }
+  .summary.err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+  .summary.ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; }
+
+  .actions {
+    display: flex; gap: 6px; justify-content: flex-end;
+    margin-top: 8px; flex-wrap: wrap;
+  }
+  button {
+    font: inherit; font-size: 11px; font-weight: 600;
+    padding: 5px 10px; border-radius: 5px;
+    border: 1px solid transparent; cursor: pointer;
+  }
+  .primary { background: #0369a1; color: #fff; }
+  .primary:hover { background: #075985; }
+  .secondary { background: #fff; border-color: #cbd5e1; color: #0f172a; }
+  .secondary:hover { background: #f8fafc; }
+
+  #protocol {
+    margin-top: 8px; padding: 8px; border: 1px solid #bae6fd;
+    border-radius: 6px; background: #f0f9ff; font-size: 11px;
+    white-space: pre-wrap; display: none;
+  }
+  #protocol.show { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Чек-лист проверки заключения ЭПБ</h1>
+  <p class="lead">Отметьте выполненные пункты — система подсветит пропуски и сформирует протокол.</p>
+
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div id="groups"></div>
+
+  <div class="summary" id="summary"></div>
+
+  <div class="actions">
+    <button type="button" class="secondary" id="resetBtn">Сбросить</button>
+    <button type="button" class="primary" id="checkBtn">Проверить и сформировать</button>
+  </div>
+
+  <div id="protocol"></div>
+</div>
+
+<script>
+const GROUPS = [
+  {
+    title: "1. Реквизиты и идентификация",
+    items: [
+      { id: "req1", text: "Наименование объекта совпадает с паспортом и заявлением" },
+      { id: "req2", text: "Заводской / инвентарный номер совпадает во всех разделах" },
+      { id: "req3", text: "Регистрационный номер ОПО совпадает с реестром" },
+      { id: "req4", text: "Данные экспертной организации совпадают с лицензией и договором" },
+      { id: "req5", text: "Данные экспертов совпадают с удостоверениями" },
+      { id: "req6", text: "Нет расхождений в обозначениях между заключением, приложениями и паспортом" },
+      { id: "req7", text: "Расхождение зафиксировано и запрошено исправление", flag: "Красный флаг" }
+    ]
+  },
+  {
+    title: "2. Лицензия экспертной организации",
+    items: [
+      { id: "lic1", text: "Лицензия действует на дату подписания" },
+      { id: "lic2", text: "Вид работ в лицензии покрывает объект" },
+      { id: "lic3", text: "Лицензия не приостановлена и не аннулирована" },
+      { id: "lic4", text: "Сведения сверены с реестром лицензий Ростехнадзора" }
+    ]
+  },
+  {
+    title: "3. Эксперты",
+    items: [
+      { id: "exp1", text: "Эксперты включены в реестр аттестованных экспертов Ростехнадзора" },
+      { id: "exp2", text: "Категория аттестации покрывает объект" },
+      { id: "exp3", text: "Область аттестации соответствует типу ТУ / виду работ" },
+      { id: "exp4", text: "Срок действия аттестации не истек" },
+      { id: "exp5", text: "Подписи экспертов соответствуют составу группы из приказа" }
+    ]
+  },
+  {
+    title: "4. Содержание заключения",
+    items: [
+      { id: "cnt1", text: "Выводы однозначны, без размытых формулировок" },
+      { id: "cnt2", text: "Условия безопасной эксплуатации исполнимы и конкретны" },
+      { id: "cnt3", text: "Даты и номера в разделах непротиворечивы" },
+      { id: "cnt4", text: "Приложения соответствуют основному тексту" },
+      { id: "cnt5", text: "Методы НК и объем работ соответствуют типу ТУ" },
+      { id: "cnt6", text: "Нет ссылок на недействующие нормы" }
+    ]
+  },
+  {
+    title: "5. Фиксация результата",
+    items: [
+      { id: "fix1", text: "Сохранена выгрузка из реестра лицензий" },
+      { id: "fix2", text: "Сохранены скриншоты реестра экспертов" },
+      { id: "fix3", text: "Сохранены копии подтверждающих документов" },
+      { id: "fix4", text: "Составлен акт проверки с замечаниями (при наличии)" },
+      { id: "fix5", text: "Замечания направлены экспертной организации" }
+    ]
+  }
+];
+
+const groupsEl = document.getElementById("groups");
+const progressFill = document.getElementById("progressFill");
+const summary = document.getElementById("summary");
+const protocol = document.getElementById("protocol");
+const allItems = [];
+
+GROUPS.forEach(group => {
+  const div = document.createElement("div");
+  div.className = "group";
+  const title = document.createElement("div");
+  title.className = "group-title";
+  title.textContent = group.title;
+  div.appendChild(title);
+
+  group.items.forEach(item => {
+    const label = document.createElement("label");
+    label.className = "item";
+    const flag = item.flag ? `<span class="flag">${item.flag}</span>` : "";
+    label.innerHTML = `<input type="checkbox" data-id="${item.id}"><span class="text">${item.text}${flag}</span>`;
+    const input = label.querySelector("input");
+    input.addEventListener("change", () => {
+      label.classList.toggle("checked", input.checked);
+      updateProgress();
+      summary.className = "summary";
+      protocol.className = "";
+    });
+    div.appendChild(label);
+    allItems.push({ id: item.id, text: item.text, group: group.title });
+  });
+
+  groupsEl.appendChild(div);
+});
+
+const boxes = () => Array.from(document.querySelectorAll('input[type="checkbox"]'));
+
+function updateProgress() {
+  const checked = boxes().filter(b => b.checked).length;
+  progressFill.style.width = (checked / allItems.length * 100) + "%";
+}
+
+document.getElementById("checkBtn").addEventListener("click", () => {
+  const unchecked = allItems.filter(i => {
+    const box = document.querySelector(`input[data-id="${i.id}"]`);
+    return box && !box.checked;
+  });
+
+  if (unchecked.length > 0) {
+    summary.className = "summary show err";
+    summary.innerHTML = "Не отмечены:<br>• " +
+      unchecked.map(i => `[${i.group}] ${i.text}`).join("<br>• ");
+    protocol.className = "";
+    return;
+  }
+
+  summary.className = "summary show ok";
+  summary.textContent = "Все пункты отмечены. Протокол сформирован.";
+  protocol.textContent =
+`ПРОТОКОЛ ПРОВЕРКИ ЗАКЛЮЧЕНИЯ ЭПБ
+Дата проверки: ${new Date().toLocaleDateString("ru-RU")}
+
+1. Реквизиты и идентификация — выполнено
+2. Лицензия экспертной организации — проверена
+3. Эксперты — сверены с реестром
+4. Содержание заключения — проанализировано
+5. Фиксация результата — выполнена
+
+Итог: заключение соответствует требованиям, замечаний нет.
+Подпись проверяющего: ____________ / ____________`;
+  protocol.className = "show";
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  boxes().forEach(b => {
+    b.checked = false;
+    b.closest(".item").classList.remove("checked");
+  });
+  summary.className = "summary";
+  protocol.className = "";
+  protocol.textContent = "";
+  updateProgress();
+});
+
+updateProgress();
+</script>
+</body>
+</html>
