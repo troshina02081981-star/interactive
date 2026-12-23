@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кто что передает: ЭПБ</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 16px 14px 32px; }
+  h1 { font-size: 1.15rem; margin: 0 0 4px; font-weight: 700; color: #0369a1; }
+  .lead { color: #64748b; font-size: 12px; margin: 0 0 14px; }
+
+  .pool {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    padding: 10px; border: 1px dashed #cbd5e1;
+    border-radius: 10px; background: #ffffff;
+    min-height: 70px; margin-bottom: 14px;
+  }
+  .card {
+    background: #e0f2fe; border: 1px solid #7dd3fc;
+    color: #0c4a6e; border-radius: 7px;
+    padding: 6px 9px; font-size: 12px; cursor: grab;
+    user-select: none; transition: transform .1s, box-shadow .1s;
+  }
+  .card:active { cursor: grabbing; }
+  .card.dragging { opacity: .5; }
+  .card.correct { background: #dcfce7; border-color: #86efac; color: #166534; }
+  .card.wrong { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+
+  .baskets {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  }
+  @media (max-width: 700px) {
+    .baskets { grid-template-columns: 1fr; }
+  }
+  .basket {
+    border: 1px solid #e2e8f0; border-radius: 10px;
+    background: #ffffff; padding: 10px; min-height: 150px;
+    transition: background .15s, border-color .15s;
+  }
+  .basket.over { background: #f0f9ff; border-color: #0369a1; }
+  .basket h2 {
+    font-size: 12px; margin: 0 0 8px; font-weight: 700;
+    color: #0369a1; padding-bottom: 5px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .basket .drop {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    min-height: 90px; align-content: flex-start;
+  }
+
+  .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+  button {
+    font: inherit; font-size: 12px; font-weight: 600;
+    padding: 7px 14px; border-radius: 6px;
+    border: 1px solid transparent; cursor: pointer;
+  }
+  .primary { background: #0369a1; color: #fff; }
+  .primary:hover { background: #075985; }
+  .secondary { background: #fff; border-color: #cbd5e1; color: #0f172a; }
+  .secondary:hover { background: #f8fafc; }
+
+  .result {
+    margin-top: 12px; padding: 9px 11px; border-radius: 7px;
+    font-size: 12px; display: none;
+  }
+  .result.show { display: block; }
+  .result.ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+  .result.err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Кто что передает: ЭПБ</h1>
+  <p class="lead">Перетащите карточки в нужную корзину: «Передает заказчик», «Формирует экспертная организация», «Лишнее».</p>
+
+  <div class="pool" id="pool"></div>
+
+  <div class="baskets">
+    <div class="basket" data-basket="customer">
+      <h2>Передает заказчик</h2>
+      <div class="drop"></div>
+    </div>
+    <div class="basket" data-basket="expert">
+      <h2>Формирует экспертная организация</h2>
+      <div class="drop"></div>
+    </div>
+    <div class="basket" data-basket="extra">
+      <h2>Лишнее</h2>
+      <div class="drop"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="secondary" id="resetBtn">Сбросить</button>
+    <button type="button" class="primary" id="checkBtn">Проверить</button>
+  </div>
+
+  <div class="result" id="result"></div>
+</div>
+
+<script>
+const CARDS = [
+  { id: "passport", text: "Паспорт оборудования", correct: "customer" },
+  { id: "modes", text: "Режимы эксплуатации", correct: "customer" },
+  { id: "prevEpb", text: "Прежняя ЭПБ", correct: "customer" },
+  { id: "incidents", text: "Акты расследования инцидентов", correct: "customer" },
+  { id: "project", text: "Проектная документация на задание", correct: "customer" },
+  { id: "protocols", text: "Протоколы предыдущих обследований", correct: "customer" },
+  { id: "repairs", text: "Акты ремонтов и замен", correct: "customer" },
+  { id: "reqs", text: "Реквизиты организации и объекта", correct: "customer" },
+  { id: "conclusion", text: "Заключение ЭПБ", correct: "expert" },
+  { id: "methods", text: "Методика и программа обследования", correct: "expert" },
+  { id: "calculations", text: "Расчеты ресурса и прочности", correct: "expert" },
+  { id: "act", text: "Акт обследования", correct: "expert" },
+  { id: "registry", text: "Подача заявления в Ростехнадзор от имени эксперта", correct: "extra" },
+  { id: "license", text: "Лицензия заказчика на ЭПБ", correct: "extra" },
+  { id: "duty", text: "Наряд-допуск на производство работ", correct: "extra" }
+];
+
+const pool = document.getElementById("pool");
+const result = document.getElementById("result");
+
+function createCard(card) {
+  const el = document.createElement("div");
+  el.className = "card";
+  el.draggable = true;
+  el.dataset.id = card.id;
+  el.dataset.correct = card.correct;
+  el.textContent = card.text;
+  el.addEventListener("dragstart", e => {
+    e.dataTransfer.setData("text/plain", card.id);
+    el.classList.add("dragging");
+  });
+  el.addEventListener("dragend", () => el.classList.remove("dragging"));
+  return el;
+}
+
+function render() {
+  pool.innerHTML = "";
+  CARDS.forEach(c => pool.appendChild(createCard(c)));
+}
+
+document.querySelectorAll(".basket").forEach(basket => {
+  basket.addEventListener("dragover", e => {
+    e.preventDefault();
+    basket.classList.add("over");
+  });
+  basket.addEventListener("dragleave", () => basket.classList.remove("over"));
+  basket.addEventListener("drop", e => {
+    e.preventDefault();
+    basket.classList.remove("over");
+    const id = e.dataTransfer.getData("text/plain");
+    const card = document.querySelector(`.card[data-id="${id}"]`);
+    if (!card) return;
+    const drop = basket.querySelector(".drop");
+    drop.appendChild(card);
+  });
+});
+
+document.getElementById("checkBtn").addEventListener("click", () => {
+  let correct = 0, total = CARDS.length;
+  document.querySelectorAll(".card").forEach(card => {
+    const basket = card.closest(".basket");
+    card.classList.remove("correct", "wrong");
+    if (!basket) return;
+    const isCorrect = basket.dataset.basket === card.dataset.correct;
+    card.classList.add(isCorrect ? "correct" : "wrong");
+    if (isCorrect) correct++;
+  });
+  result.className = "result show " + (correct === total ? "ok" : "err");
+  result.textContent = correct === total
+    ? `Все верно: ${correct} из ${total}.`
+    : `Правильно: ${correct} из ${total}. Проверьте красные карточки.`;
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  render();
+  result.className = "result";
+  result.textContent = "";
+});
+
+render();
+</script>
+</body>
+</html>
