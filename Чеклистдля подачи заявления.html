@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Чек-лист подачи заключения ЭПБ</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #fff;
+    color: #1f2937;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 14px 16px 32px; }
+  h1 { font-size: 15px; margin: 0 0 4px; font-weight: 700; }
+  .lead { color: #6b7280; font-size: 12px; margin: 0 0 12px; }
+
+  .progress-bar {
+    height: 5px; background: #e5e7eb; border-radius: 999px;
+    overflow: hidden; margin-bottom: 12px;
+  }
+  .progress-fill {
+    height: 100%; background: #0f766e; width: 0%;
+    transition: width .2s;
+  }
+
+  .item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 9px 11px; border: 1px solid #e5e7eb; border-radius: 7px;
+    margin-bottom: 7px; cursor: pointer;
+    background: #fff; transition: border-color .15s, background .15s;
+  }
+  .item:hover { border-color: #0f766e; background: #f0fdfa; }
+  .item.checked { border-color: #15803d; background: #f0fdf4; }
+  .item input {
+    margin-top: 2px; accent-color: #0f766e;
+    width: 15px; height: 15px; flex-shrink: 0;
+  }
+  .item .text { flex: 1; }
+  .item .text b { font-weight: 600; }
+  .item .hint { color: #6b7280; font-size: 11px; margin-top: 1px; }
+
+  .summary {
+    margin-top: 10px; padding: 8px 10px; border-radius: 7px;
+    font-size: 12px; display: none;
+  }
+  .summary.show { display: block; }
+  .summary.err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+  .summary.ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; }
+
+  .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+  button {
+    font: inherit; font-size: 12px; font-weight: 600;
+    padding: 7px 14px; border-radius: 6px;
+    border: 1px solid transparent; cursor: pointer;
+  }
+  .primary { background: #0f766e; color: #fff; }
+  .primary:hover { background: #115e59; }
+  .secondary { background: #fff; border-color: #d1d5db; color: #1f2937; }
+  .secondary:hover { background: #f9fafb; }
+
+  #protocol {
+    margin-top: 12px; padding: 10px 12px; border: 1px solid #e5e7eb;
+    border-radius: 7px; background: #fafafa; font-size: 12px;
+    white-space: pre-wrap; display: none;
+  }
+  #protocol.show { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Чек-лист подачи заключения ЭПБ</h1>
+  <p class="lead">Отметьте выполненные пункты перед отправкой в Ростехнадзор.</p>
+
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div id="items"></div>
+
+  <div class="summary" id="summary"></div>
+
+  <div class="actions">
+    <button type="button" class="secondary" id="clearBtn">Сбросить</button>
+    <button type="button" class="primary" id="checkBtn">Проверить готовность</button>
+  </div>
+
+  <div id="protocol"></div>
+</div>
+
+<script>
+const checklist = [
+  {
+    id: "sign",
+    text: "<b>Заключение подписано</b> руководителем организации и экспертами",
+    hint: "Подписи всех экспертов, указанных в заключении."
+  },
+  {
+    id: "sig",
+    text: "<b>Файл .sig приложен отдельно</b>",
+    hint: "Усиленная квалифицированная электронная подпись — отдельным файлом."
+  },
+  {
+    id: "form",
+    text: "<b>Заявление заполнено по форме</b>",
+    hint: "Реквизиты совпадают с документами объекта."
+  },
+  {
+    id: "power",
+    text: "<b>Доверенность в наличии</b>, если подает представитель",
+    hint: "Полномочия на подачу и подписание четко указаны."
+  },
+  {
+    id: "term",
+    text: "<b>Срок с даты подписания заключения не превышает 90 дней</b>",
+    hint: "Считается в календарных днях."
+  }
+];
+
+const itemsEl = document.getElementById("items");
+const progressFill = document.getElementById("progressFill");
+const summary = document.getElementById("summary");
+const protocol = document.getElementById("protocol");
+
+checklist.forEach(item => {
+  const label = document.createElement("label");
+  label.className = "item";
+  label.innerHTML = `
+    <input type="checkbox" data-id="${item.id}">
+    <span class="text">${item.text}<div class="hint">${item.hint}</div></span>
+  `;
+  label.querySelector("input").addEventListener("change", (e) => {
+    label.classList.toggle("checked", e.target.checked);
+    updateProgress();
+    summary.className = "summary";
+    protocol.className = "";
+  });
+  itemsEl.appendChild(label);
+});
+
+const boxes = () => Array.from(document.querySelectorAll('input[type="checkbox"]'));
+
+function updateProgress() {
+  const checked = boxes().filter(b => b.checked).length;
+  progressFill.style.width = (checked / checklist.length * 100) + "%";
+}
+
+document.getElementById("checkBtn").addEventListener("click", () => {
+  const unchecked = [];
+  boxes().forEach(b => {
+    if (!b.checked) {
+      const item = checklist.find(i => i.id === b.dataset.id);
+      unchecked.push(item.text.replace(/<[^>]+>/g, ""));
+    }
+  });
+
+  if (unchecked.length > 0) {
+    summary.className = "summary show err";
+    summary.innerHTML = "Не отмечены пункты:<br>• " + unchecked.join("<br>• ");
+    protocol.className = "";
+    return;
+  }
+
+  summary.className = "summary show ok";
+  summary.textContent = "Все пункты выполнены. Комплект готов к подаче.";
+  protocol.textContent =
+`ПРОТОКОЛ ПРОВЕРКИ ГОТОВНОСТИ К ПОДАЧЕ ЗАКЛЮЧЕНИЯ ЭПБ
+Дата проверки: ${new Date().toLocaleDateString("ru-RU")}
+
+1. Заключение подписано руководителем и экспертами — ДА
+2. Файл .sig приложен отдельно — ДА
+3. Заявление заполнено по форме — ДА
+4. Доверенность в наличии (если подает представитель) — ДА
+5. Срок с даты подписания не превышает 90 дней — ДА
+
+Вывод: комплект готов к подаче.`;
+  protocol.className = "show";
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  boxes().forEach(b => {
+    b.checked = false;
+    b.closest(".item").classList.remove("checked");
+  });
+  summary.className = "summary";
+  protocol.className = "";
+  protocol.textContent = "";
+  updateProgress();
+});
+
+updateProgress();
+</script>
+</body>
+</html>
