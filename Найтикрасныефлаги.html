@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Проверка исполнителя ЭПБ</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #fff; color: #1b2430; line-height: 1.45; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .lead { color: #5b6b7d; font-size: 14px; margin: 0 0 16px; }
+  .org { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
+  .sub { color: #5b6b7d; font-size: 13px; margin-bottom: 12px; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  @media (max-width: 560px) { .facts { grid-template-columns: 1fr; } }
+  .fact { border: 1px solid #e3e9f0; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .fact b { display: block; font-size: 11px; color: #5b6b7d; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 1px; }
+  .flag { display: flex; gap: 8px; align-items: flex-start; border: 1px solid #e3e9f0; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 13px; cursor: pointer; }
+  .flag input { margin-top: 2px; accent-color: #d63638; }
+  .flag.checked { border-color: #d63638; background: #fff5f5; }
+  .flag.ok { border-color: #1a7f37; background: #f1fbf3; }
+  .flag.missed { border-color: #b26a00; background: #fff8ec; }
+  .flag b { display: block; }
+  .flag span { color: #5b6b7d; font-size: 12px; }
+  button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 8px; padding: 9px 16px; border: 1px solid #e3e9f0; background: #fff; }
+  button.primary { background: #1f6feb; color: #fff; border-color: #1f6feb; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; }
+  .result { display: none; margin-top: 12px; font-size: 13px; }
+  .result.show { display: block; }
+  .result b.good { color: #1a7f37; }
+  .result b.bad { color: #d63638; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Проверка исполнителя ЭПБ</h1>
+  <p class="lead">Сосуд под давлением, 2014 г., срок службы по паспорту истекает через 4 месяца. Отметьте красные флаги и нажмите «Проверить».</p>
+
+  <div class="org">ООО «ПромЭксперт-Сервис»</div>
+  <div class="sub">Экспертная организация · Екатеринбург · 3 года на рынке</div>
+
+  <div class="facts">
+    <div class="fact"><b>Лицензия</b>В реестре Ростехнадзора — есть, действует</div>
+    <div class="fact"><b>Аттестация экспертов</b>Оборудование под давлением — есть</div>
+    <div class="fact"><b>Нагрузка и сроки</b>Эксперт свободен, выезд через 10 дней, срок 2 месяца</div>
+    <div class="fact"><b>Цена</b>На 35% ниже среднерыночной</div>
+    <div class="fact"><b>Выезд</b>«Заключение по документации, выезд не обязателен»</div>
+    <div class="fact"><b>ЛНК</b>Собственной нет — субподряд</div>
+  </div>
+
+  <label class="flag" data-flag="price"><input type="checkbox"><span><b>Демпингованная цена</b><span>На 35% ниже рынка — запросите обоснование объёма работ.</span></span></label>
+  <label class="flag" data-flag="no-visit"><input type="checkbox"><span><b>Заключение без выезда</b><span>Эксперт не увидит фактическое состояние объекта.</span></span></label>
+  <label class="flag" data-flag="subcontract"><input type="checkbox"><span><b>Нет собственной ЛНК</b><span>Субподряд допустим, но его нужно проверить.</span></span></label>
+  <label class="flag" data-flag="experience"><input type="checkbox"><span><b>Опыт 3 года</b><span>Нет подтверждённого опыта на аналогичном оборудовании.</span></span></label>
+  <label class="flag" data-flag="license"><input type="checkbox"><span><b>Нет лицензии</b><span>На самом деле лицензия есть — это не флаг.</span></span></label>
+  <label class="flag" data-flag="attestation"><input type="checkbox"><span><b>Нет области аттестации</b><span>На самом деле область есть — это не флаг.</span></span></label>
+
+  <div class="actions">
+    <button class="primary" id="check">Проверить</button>
+    <button id="reset">Сбросить</button>
+  </div>
+
+  <div class="result" id="result"></div>
+</div>
+
+<script>
+  const flags = [...document.querySelectorAll('.flag')];
+  const TRUE = new Set(['price', 'no-visit']);
+  const MAYBE = new Set(['subcontract', 'experience']);
+
+  flags.forEach(f => {
+    const i = f.querySelector('input');
+    i.addEventListener('change', () => f.classList.toggle('checked', i.checked));
+  });
+
+  document.getElementById('check').onclick = () => {
+    let correct = 0, wrong = 0, missed = 0;
+    flags.forEach(f => {
+      const key = f.dataset.flag, checked = f.querySelector('input').checked;
+      f.classList.remove('ok', 'missed');
+      if (TRUE.has(key) && checked) { correct++; f.classList.add('ok'); }
+      else if (TRUE.has(key) && !checked) { missed++; f.classList.add('missed'); }
+      else if (!TRUE.has(key) && checked && !MAYBE.has(key)) { wrong++; }
+      else if (MAYBE.has(key) && checked) { correct++; f.classList.add('ok'); }
+    });
+
+    const r = document.getElementById('result');
+    r.classList.add('show');
+    const good = wrong === 0 && missed === 0;
+    r.innerHTML = `<b class="${good ? 'good' : 'bad'}">Верно: ${correct} из 2. Ошибок: ${wrong}. Пропущено: ${missed}.</b><br>` +
+      (good
+        ? 'Отлично: демпинг и заключение без выезда — стоп-сигналы. Субподряд и небольшой опыт проверьте до договора.'
+        : 'Лицензия и область аттестации здесь в порядке — их отмечать не нужно. Красные флаги — демпинг и заключение без выезда.');
+  };
+
+  document.getElementById('reset').onclick = () => {
+    flags.forEach(f => { f.querySelector('input').checked = false; f.classList.remove('checked', 'ok', 'missed'); });
+    document.getElementById('result').classList.remove('show');
+  };
+</script>
+</body>
+</html>
