@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Чек-лист: проверка подрядчика ЭПБ</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #fff; color: #1b2430; line-height: 1.35; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 14px 14px 32px; }
+  h1 { font-size: 17px; margin: 0 0 10px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
+  h2 { font-size: 12px; margin: 0 0 5px; text-transform: uppercase; letter-spacing: .03em; color: #5b6b7d; }
+  h2.red { color: #d63638; }
+  .item { display: flex; gap: 6px; align-items: flex-start; border: 1px solid #e3e9f0; border-radius: 5px; padding: 6px 8px; margin-bottom: 3px; font-size: 12px; cursor: pointer; }
+  .item input { margin-top: 1px; accent-color: #1f6feb; width: 14px; height: 14px; flex: 0 0 auto; }
+  .item.done { border-color: #1a7f37; background: #f1fbf3; }
+  .item b { display: block; }
+  .item span { color: #5b6b7d; font-size: 11px; }
+  .red .item input { accent-color: #d63638; }
+  .red .item.done { border-color: #d63638; background: #fff5f5; }
+  .counter { font-size: 11.5px; color: #5b6b7d; margin-top: 10px; }
+  .bar { height: 4px; background: #eef2f7; border-radius: 99px; overflow: hidden; margin-top: 3px; }
+  .bar > i { display: block; height: 100%; width: 0; background: #1f6feb; transition: width .25s; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Чек-лист: проверка подрядчика ЭПБ</h1>
+  <div class="cols">
+
+    <div>
+      <h2>Лицензия и допуск</h2>
+      <label class="item"><input type="checkbox"><span><b>Лицензия на проведение ЭПБ</b><span>Есть и действует, проверена в реестре Ростехнадзора.</span></span></label>
+      <label class="item"><input type="checkbox"><span><b>Область аттестации экспертов</b><span>Совпадает с вашим оборудованием.</span></span></label>
+      <label class="item"><input type="checkbox"><span><b>Эксперт назначен письменно</b><span>Руководитель организации определил эксперта или группу.</span></span></label>
+
+      <h2>Опыт и возможности</h2>
+      <label class="item"><input type="checkbox"><span><b>Опыт на аналогичном оборудовании</b><span>Подтверждён примерами заключений.</span></span></label>
+      <label class="item"><input type="checkbox"><span><b>Технические возможности</b><span>Своя ЛНК или проверенный субподряд.</span></span></label>
+      <label class="item"><input type="checkbox"><span><b>Нагрузка и сроки</b><span>Реальный срок экспертизы и возможность выезда.</span></span></label>
+      <label class="item"><input type="checkbox"><span><b>Стоимость</b><span>В сравнении, но не единственный критерий.</span></span></label>
+    </div>
+
+    <div class="red">
+      <h2 class="red">Красные флаги</h2>
+      <label class="item"><input type="checkbox"><span><b>Нет лицензии</b><span>Организация не вправе проводить экспертизу.</span></span></label>
+      <label class="item"><input type="checkbox"><span><b>Нет нужной области аттестации</b><span>Эксперт не компетентен по вашему объекту.</span></span></label>
+      <label class="item"><input type="checkbox"><span><b>Демпинговая цена</b><span>Без обоснования объёма работ.</span></span></label>
+      <label class="item"><input type="checkbox"><span><b>Заключение без выезда</b><span>Вывод нечем обосновать.</span></span></label>
+      <label class="item"><input type="checkbox"><span><b>Опыт только на бумаге</b><span>Нет подтверждённых заключений на аналогах.</span></span></label>
+      <label class="item"><input type="checkbox"><span><b>Нет своей ЛНК</b><span>И непроверенный субподряд.</span></span></label>
+    </div>
+
+  </div>
+
+  <div class="counter" id="counter">Отмечено: 0 из 0</div>
+  <div class="bar"><i id="bar"></i></div>
+</div>
+
+<script>
+  const items = [...document.querySelectorAll('.item')];
+  const counter = document.getElementById('counter');
+  const bar = document.getElementById('bar');
+  items.forEach(it => {
+    const i = it.querySelector('input');
+    i.addEventListener('change', () => {
+      it.classList.toggle('done', i.checked);
+      const done = items.filter(x => x.querySelector('input').checked).length;
+      counter.textContent = `Отмечено: ${done} из ${items.length}`;
+      bar.style.width = (done / items.length * 100) + '%';
+    });
+  });
+  counter.textContent = `Отмечено: 0 из ${items.length}`;
+</script>
+</body>
+</html>
